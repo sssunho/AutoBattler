@@ -83,33 +83,11 @@ namespace RaggedBanner.Combat
         bool IsValidPullPath(HexCharacter actor, HexCharacter target, SkillType skill,
             IReadOnlyList<HexCoordinate> path)
         {
-            long distance = GetHexDistance(actor.Coordinate, target.Coordinate);
-
-            if (path == null
-                || !actor.Skills.IsInRange(skill, distance) || path.Count != distance - 1
-                || !_targeting.HasSkillLineOfSight(actor, skill, actor.Coordinate, target.Coordinate))
-            {
-                return false;
-            }
-
-            HexCoordinate current = skill == SkillType.PullSelf ? actor.Coordinate : target.Coordinate;
-            HexCoordinate anchor = skill == SkillType.PullSelf ? target.Coordinate : actor.Coordinate;
-
-            for (int i = 0; i < path.Count; i++)
-            {
-                HexCoordinate next = path[i];
-
-                if (!_board.IsValid(next) || _board.IsOccupied(next)
-                    || GetHexDistance(current, next) != 1
-                    || GetHexDistance(next, anchor) != distance - i - 1)
-                {
-                    return false;
-                }
-
-                current = next;
-            }
-
-            return true;
+            return actor.Skills.IsInRange(skill, GetHexDistance(actor.Coordinate, target.Coordinate))
+                && _targeting.HasSkillLineOfSight(actor, skill, actor.Coordinate, target.Coordinate)
+                && PullPathfinder.IsValidPath(_board,
+                    skill == SkillType.PullSelf ? actor.Coordinate : target.Coordinate,
+                    skill == SkillType.PullSelf ? target.Coordinate : actor.Coordinate, path);
         }
 
         bool TryBeginPullStep(out HexMovementStep step)

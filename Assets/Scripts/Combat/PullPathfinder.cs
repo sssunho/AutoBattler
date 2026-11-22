@@ -87,6 +87,35 @@ namespace RaggedBanner.Combat
             return false;
         }
 
+        public static bool IsValidPath(BattleBoard board, HexCoordinate moverOrigin, HexCoordinate anchor,
+            IReadOnlyList<HexCoordinate> path)
+        {
+            long distance = GetDistance(moverOrigin, anchor);
+
+            if (path == null || path.Count != distance - 1)
+            {
+                return false;
+            }
+
+            HexCoordinate current = moverOrigin;
+
+            for (int i = 0; i < path.Count; i++)
+            {
+                HexCoordinate next = path[i];
+
+                if (!board.IsValid(next) || board.IsOccupied(next)
+                    || GetDistance(current, next) != 1
+                    || GetDistance(next, anchor) != distance - i - 1)
+                {
+                    return false;
+                }
+
+                current = next;
+            }
+
+            return true;
+        }
+
         static long GetDistance(HexCoordinate from, HexCoordinate to)
         {
             long q = (long)to.Q - from.Q;
