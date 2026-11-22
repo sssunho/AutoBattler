@@ -10,6 +10,7 @@ namespace RaggedBanner.Combat
         const int _criticalDamageBonus = 2;
 
         readonly BattleBoard _board;
+        readonly BattleTargeting _targeting;
         readonly HexPathfinder _pathfinder = new HexPathfinder();
         readonly HexPathfinder _rangePathfinder = new HexPathfinder();
         readonly List<HexPathfinder.ReachablePosition> _rangePositions = new List<HexPathfinder.ReachablePosition>();
@@ -68,6 +69,7 @@ namespace RaggedBanner.Combat
             }
 
             _board = new BattleBoard(width, height);
+            _targeting = new BattleTargeting(_board);
             Rules = rules ?? new BattleRules();
             _turnOrder = new BattleTurnOrder(randomSeed);
             _combatRandom = randomSeed.HasValue ? new Random(randomSeed.Value) : new Random();
@@ -232,17 +234,7 @@ namespace RaggedBanner.Combat
 
         public bool IsVisibleTo(BattleTeam team, int targetId)
         {
-            return _board.TryGetUnit(targetId, out HexCharacter target) && target.Health > 0
-                && (target.Team == team || !target.IsStealthed);
-        }
-
-        bool IsAmbushTarget(HexCharacter attacker, HexCharacter target)
-        {
-            return IsVisibleTo(attacker.Team, target.Id)
-                && attacker.Skills.IsInRange(SkillType.Ambush, attacker.Coordinate.DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(attacker, SkillType.Ambush, attacker.Coordinate, target.Coordinate)
-                && BattleFacing.Classify(target.Facing, target.Coordinate, attacker.Coordinate)
-                    == BattleRelativeDirection.Rear;
+            return _targeting.IsVisibleTo(team, targetId);
         }
 
         static long GetHexDistance(HexCoordinate from, HexCoordinate to)
@@ -362,7 +354,7 @@ namespace RaggedBanner.Combat
             HexCoordinate attackPosition = path.Count == 0 ? attacker.Coordinate : path[path.Count - 1];
 
             if (!attacker.Skills.IsInRange(SkillType.BasicAttack, attackPosition.DistanceTo(target.Coordinate))
-                || !HasSkillLineOfSight(attacker, SkillType.BasicAttack, attackPosition, target.Coordinate))
+                || !_targeting.HasSkillLineOfSight(attacker, SkillType.BasicAttack, attackPosition, target.Coordinate))
             {
                 return false;
             }
@@ -407,10 +399,10 @@ namespace RaggedBanner.Combat
                 return true;
             }
 
-            return TryGetOpponents(unit.Id, _targetUnitId, out _, out HexCharacter target)
-                && IsVisibleTo(unit.Team, target.Id) && unit.ActionPoints >= unit.Skills.BasicAttack.ActionPointCost
+            return _targeting.TryGetOpponents(unit.Id, _targetUnitId, out _, out HexCharacter target)
+                && _targeting.IsVisibleTo(unit.Team, target.Id) && unit.ActionPoints >= unit.Skills.BasicAttack.ActionPointCost
                 && unit.Skills.IsInRange(SkillType.BasicAttack, _movement.Path[_movement.Path.Count - 1].DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(unit, SkillType.BasicAttack, _movement.Path[_movement.Path.Count - 1], target.Coordinate);
+                && _targeting.HasSkillLineOfSight(unit, SkillType.BasicAttack, _movement.Path[_movement.Path.Count - 1], target.Coordinate);
         }
 
         bool CanStartAttack(int attackerId, int targetId, out HexCharacter attacker, out HexCharacter target)
@@ -418,8 +410,8 @@ namespace RaggedBanner.Combat
             attacker = null;
             target = null;
             return _state == BattleState.Running && !IsBusy && CurrentUnitId == attackerId
-                && TryGetOpponents(attackerId, targetId, out attacker, out target)
-                && IsVisibleTo(attacker.Team, target.Id)
+                && _targeting.TryGetOpponents(attackerId, targetId, out attacker, out target)
+                && _targeting.IsVisibleTo(attacker.Team, target.Id)
                 && HasSkillResources(attacker, SkillType.BasicAttack);
         }
 
@@ -594,7 +586,7 @@ namespace RaggedBanner.Combat
 
             _board.TryGetUnit(_targetUnitId, out HexCharacter target);
 
-            if (IsQueuedAmbush && (!CanUseAmbush(attacker) || !IsAmbushTarget(attacker, target)))
+            if (IsQueuedAmbush && (!CanUseAmbush(attacker) || !_targeting.IsAmbushTarget(attacker, target)))
             {
                 CancelAction();
                 return false;
@@ -765,37 +757,12 @@ namespace RaggedBanner.Combat
 
         bool IsTargetInRange()
         {
-            return TryGetOpponents(_actingUnitId, _targetUnitId, out HexCharacter attacker, out HexCharacter target)
-                && IsVisibleTo(attacker.Team, target.Id)
+            return _targeting.TryGetOpponents(_actingUnitId, _targetUnitId, out HexCharacter attacker, out HexCharacter target)
+                && _targeting.IsVisibleTo(attacker.Team, target.Id)
                 && attacker.Skills.IsInRange(IsQueuedAmbush ? SkillType.Ambush : SkillType.BasicAttack,
                     attacker.Coordinate.DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(attacker, IsQueuedAmbush ? SkillType.Ambush : SkillType.BasicAttack,
+                && _targeting.HasSkillLineOfSight(attacker, IsQueuedAmbush ? SkillType.Ambush : SkillType.BasicAttack,
                     attacker.Coordinate, target.Coordinate);
-        }
-
-        bool IsDetected(HexCharacter target)
-        {
-            foreach (HexCharacter observer in _board.Units)
-            {
-                if (observer.Team != target.Team && observer.Health > 0
-                    && BattleDetectionArea.Contains(observer.Coordinate, observer.Facing, target.Coordinate))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        bool TryGetOpponents(int attackerId, int targetId, out HexCharacter attacker, out HexCharacter target)
-        {
-            attacker = null;
-            target = null;
-            return attackerId != targetId
-                && _board.TryGetUnit(attackerId, out attacker)
-                && _board.TryGetUnit(targetId, out target)
-                && attacker.Health > 0 && target.Health > 0
-                && attacker.Team != target.Team;
         }
 
         void BeginCurrentTurn()

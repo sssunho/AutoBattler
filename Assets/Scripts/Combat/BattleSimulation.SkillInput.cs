@@ -35,8 +35,8 @@ namespace RaggedBanner.Combat
             switch (query.Skill)
             {
                 case SkillType.BasicAttack:
-                    if (!TryGetOpponents(actor.Id, query.TargetId, out _, out HexCharacter attackTarget)
-                        || !IsVisibleTo(actor.Team, attackTarget.Id)
+                    if (!_targeting.TryGetOpponents(actor.Id, query.TargetId, out _, out HexCharacter attackTarget)
+                        || !_targeting.IsVisibleTo(actor.Team, attackTarget.Id)
                         || !_pathfinder.TryFindPathToAttackPosition(_board, actor.Coordinate, attackTarget.Coordinate,
                             definition.MaxRange, actor.MovementRemaining,
                             query.Line ?? BattlePathLine.Between(actor.Coordinate, attackTarget.Coordinate), path, definition.MinRange))

@@ -44,14 +44,14 @@ namespace RaggedBanner.Combat
             reactor = null;
             target = null;
             return request.Kind == MovementKind.Normal
-                && TryGetOpponents(reactorId, request.UnitId, out reactor, out target)
-                && IsVisibleTo(reactor.Team, target.Id)
+                && _targeting.TryGetOpponents(reactorId, request.UnitId, out reactor, out target)
+                && _targeting.IsVisibleTo(reactor.Team, target.Id)
                 && target.Coordinate == request.From
                 && reactor.Traits.Has(TraitType.OpportunityAttack)
                 && reactor.Coordinate.DistanceTo(request.From) == 1
                 && reactor.Coordinate.DistanceTo(request.To) > 1
                 && reactor.Skills.IsInRange(SkillType.BasicAttack, reactor.Coordinate.DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(reactor, SkillType.BasicAttack, reactor.Coordinate, target.Coordinate)
+                && _targeting.HasSkillLineOfSight(reactor, SkillType.BasicAttack, reactor.Coordinate, target.Coordinate)
                 && !_reactions.HasUsedOpportunity(reactorId, target.Id);
         }
 
@@ -105,8 +105,8 @@ namespace RaggedBanner.Combat
             reactor = null;
             target = null;
             if (request.Kind != MovementKind.Normal
-                || !TryGetOpponents(reactorId, request.UnitId, out reactor, out target)
-                || !IsVisibleTo(reactor.Team, target.Id)
+                || !_targeting.TryGetOpponents(reactorId, request.UnitId, out reactor, out target)
+                || !_targeting.IsVisibleTo(reactor.Team, target.Id)
                 || target.Coordinate != request.From || !reactor.IsOverwatching
                 || !reactor.Skills.Contains(SkillType.Overwatch))
             {
@@ -115,8 +115,8 @@ namespace RaggedBanner.Combat
 
             reactor.Skills.GetRange(SkillType.Overwatch, out int minRange, out int maxRange);
             return reactor.Skills.IsInRange(SkillType.BasicAttack, reactor.Coordinate.DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(reactor, SkillType.BasicAttack, reactor.Coordinate, target.Coordinate)
-                && HasSkillLineOfSight(reactor, SkillType.Overwatch, reactor.Coordinate, target.Coordinate)
+                && _targeting.HasSkillLineOfSight(reactor, SkillType.BasicAttack, reactor.Coordinate, target.Coordinate)
+                && _targeting.HasSkillLineOfSight(reactor, SkillType.Overwatch, reactor.Coordinate, target.Coordinate)
                 && BattleOverwatchArea.Contains(reactor.Coordinate, reactor.OverwatchDirection,
                     maxRange, request.From, minRange);
         }

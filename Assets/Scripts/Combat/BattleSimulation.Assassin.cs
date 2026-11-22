@@ -56,9 +56,9 @@ namespace RaggedBanner.Combat
         {
             preview = default;
 
-            if (!TryGetOpponents(actorId, targetId, out HexCharacter actor, out HexCharacter target)
+            if (!_targeting.TryGetOpponents(actorId, targetId, out HexCharacter actor, out HexCharacter target)
                 || actor.Health <= 0 || !HasSkillResources(actor, SkillType.AssassinLeap)
-                || !IsVisibleTo(actor.Team, targetId))
+                || !_targeting.IsVisibleTo(actor.Team, targetId))
             {
                 return false;
             }
@@ -67,9 +67,9 @@ namespace RaggedBanner.Combat
             HexCoordinate landing = target.Coordinate.GetNeighbor((HexDirection)(((int)target.Facing + 3) % 6));
 
             if (!actor.Skills.IsInRange(SkillType.AssassinLeap, distance) || !_board.IsValid(landing) || _board.IsOccupied(landing)
-                || !HasSkillLineOfSight(actor, SkillType.AssassinLeap, actor.Coordinate, target.Coordinate)
+                || !_targeting.HasSkillLineOfSight(actor, SkillType.AssassinLeap, actor.Coordinate, target.Coordinate)
                 || !actor.Skills.IsInRange(SkillType.BasicAttack, landing.DistanceTo(target.Coordinate))
-                || !HasSkillLineOfSight(actor, SkillType.BasicAttack, landing, target.Coordinate))
+                || !_targeting.HasSkillLineOfSight(actor, SkillType.BasicAttack, landing, target.Coordinate))
             {
                 return false;
             }

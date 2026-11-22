@@ -38,7 +38,7 @@ namespace RaggedBanner.Combat
                 }
 
                 if (unit.Skills.IsInRange(SkillType.BasicAttack, unit.Coordinate.DistanceTo(target.Coordinate))
-                    && HasSkillLineOfSight(unit, SkillType.BasicAttack, unit.Coordinate, target.Coordinate))
+                    && _targeting.HasSkillLineOfSight(unit, SkillType.BasicAttack, unit.Coordinate, target.Coordinate))
                 {
                     attackTargets.Add(new BattleAttackTarget(target.Id, false));
                     continue;
@@ -47,7 +47,7 @@ namespace RaggedBanner.Combat
                 for (int i = 1; i < _rangePositions.Count; i++)
                 {
                     if (unit.Skills.IsInRange(SkillType.BasicAttack, _rangePositions[i].Coordinate.DistanceTo(target.Coordinate))
-                        && HasSkillLineOfSight(unit, SkillType.BasicAttack, _rangePositions[i].Coordinate, target.Coordinate))
+                        && _targeting.HasSkillLineOfSight(unit, SkillType.BasicAttack, _rangePositions[i].Coordinate, target.Coordinate))
                     {
                         attackTargets.Add(new BattleAttackTarget(target.Id, true));
                         break;

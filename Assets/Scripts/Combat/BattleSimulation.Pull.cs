@@ -36,8 +36,8 @@ namespace RaggedBanner.Combat
         {
             destination?.Clear();
             return SkillTypeRules.IsPull(skill) && CanSelectSkill(actorId, skill).CanUse
-                && TryGetOpponents(actorId, targetId, out HexCharacter actor, out HexCharacter target)
-                && IsVisibleTo(actor.Team, targetId)
+                && _targeting.TryGetOpponents(actorId, targetId, out HexCharacter actor, out HexCharacter target)
+                && _targeting.IsVisibleTo(actor.Team, targetId)
                 && TryBuildPullPath(actor, target, skill, line ?? GetPullCenterLine(actor, target), destination);
         }
 
@@ -45,8 +45,8 @@ namespace RaggedBanner.Combat
             IReadOnlyList<HexCoordinate> path)
         {
             if (!SkillTypeRules.IsPull(skill) || !CanSelectSkill(actorId, skill).CanUse
-                || !TryGetOpponents(actorId, targetId, out HexCharacter actor, out HexCharacter target)
-                || !IsVisibleTo(actor.Team, targetId) || !IsValidPullPath(actor, target, skill, path))
+                || !_targeting.TryGetOpponents(actorId, targetId, out HexCharacter actor, out HexCharacter target)
+                || !_targeting.IsVisibleTo(actor.Team, targetId) || !IsValidPullPath(actor, target, skill, path))
             {
                 return false;
             }
@@ -70,7 +70,7 @@ namespace RaggedBanner.Combat
         {
             destination?.Clear();
             return actor.Skills.IsInRange(skill, GetHexDistance(actor.Coordinate, target.Coordinate))
-                && HasSkillLineOfSight(actor, skill, actor.Coordinate, target.Coordinate)
+                && _targeting.HasSkillLineOfSight(actor, skill, actor.Coordinate, target.Coordinate)
                 && _pullPathfinder.TryFindPath(_board, actor.Coordinate, target.Coordinate, skill, line, destination);
         }
 
@@ -87,7 +87,7 @@ namespace RaggedBanner.Combat
 
             if (path == null
                 || !actor.Skills.IsInRange(skill, distance) || path.Count != distance - 1
-                || !HasSkillLineOfSight(actor, skill, actor.Coordinate, target.Coordinate))
+                || !_targeting.HasSkillLineOfSight(actor, skill, actor.Coordinate, target.Coordinate))
             {
                 return false;
             }
@@ -117,7 +117,7 @@ namespace RaggedBanner.Combat
             step = default;
 
             if (_state != BattleState.Running || _movement.StopRequested
-                || !TryGetOpponents(_actingUnitId, _targetUnitId, out HexCharacter actor, out HexCharacter target)
+                || !_targeting.TryGetOpponents(_actingUnitId, _targetUnitId, out HexCharacter actor, out HexCharacter target)
                 || !_board.TryGetUnit(_movement.MoverId, out HexCharacter mover))
             {
                 StopPullMovement();
@@ -126,7 +126,7 @@ namespace RaggedBanner.Combat
 
             if (!HasStartedPullMovement)
             {
-                if (CurrentUnitId != actor.Id || !CanUsePull(actor, _skillExecution.Definition.Type) || !IsVisibleTo(actor.Team, target.Id)
+                if (CurrentUnitId != actor.Id || !CanUsePull(actor, _skillExecution.Definition.Type) || !_targeting.IsVisibleTo(actor.Team, target.Id)
                     || actor.Coordinate != _movement.ActorOrigin || target.Coordinate != _movement.TargetOrigin
                     || !IsValidPullPath(actor, target, _skillExecution.Definition.Type, _movement.Path))
                 {

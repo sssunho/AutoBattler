@@ -29,8 +29,8 @@ namespace RaggedBanner.Combat
         public bool CanAmbush(int attackerId, int targetId)
         {
             return CanSelectAmbush(attackerId)
-                && TryGetOpponents(attackerId, targetId, out HexCharacter attacker, out HexCharacter target)
-                && IsAmbushTarget(attacker, target);
+                && _targeting.TryGetOpponents(attackerId, targetId, out HexCharacter attacker, out HexCharacter target)
+                && _targeting.IsAmbushTarget(attacker, target);
         }
 
         bool ExecuteAmbush(int attackerId, int targetId)

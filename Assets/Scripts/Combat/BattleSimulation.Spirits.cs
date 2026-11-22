@@ -67,7 +67,7 @@ namespace RaggedBanner.Combat
         public bool IsAttackDamageResolved => _phase == BattleActionPhase.Attacking && _attackExecution.DamageResolved;
 
         public bool HasAttackParticipants => _phase == BattleActionPhase.Attacking
-            && TryGetOpponents(_attackExecution.Context.AttackerId, _attackExecution.Context.TargetId, out _, out _);
+            && _targeting.TryGetOpponents(_attackExecution.Context.AttackerId, _attackExecution.Context.TargetId, out _, out _);
 
         public bool TryFinishAttackPresentation()
         {
@@ -138,7 +138,7 @@ namespace RaggedBanner.Combat
                 }
             }
             _attackExecution.DamageResolved = true;
-            bool hasPrimary = TryGetOpponents(_attackExecution.Context.AttackerId, _attackExecution.Context.TargetId, out HexCharacter attacker, out HexCharacter target)
+            bool hasPrimary = _targeting.TryGetOpponents(_attackExecution.Context.AttackerId, _attackExecution.Context.TargetId, out HexCharacter attacker, out HexCharacter target)
                 && attacker.Skills.IsInRange(_attackExecution.Context.Kind == BattleAttackKind.Ambush ? SkillType.Ambush : SkillType.BasicAttack,
                     attacker.Coordinate.DistanceTo(target.Coordinate));
             if (hasPrimary)

@@ -41,7 +41,7 @@ namespace RaggedBanner.Combat
                     allowed = true;
                     break;
                 case SkillType.Stealth:
-                    allowed = !unit.IsStealthed && !IsDetected(unit);
+                    allowed = !unit.IsStealthed && !_targeting.IsDetected(unit);
                     break;
                 case SkillType.Ambush:
                     allowed = unit.IsStealthed && !unit.HasUsedAmbush;
@@ -110,13 +110,13 @@ namespace RaggedBanner.Combat
                     allowed = (uint)request.Direction < 6;
                     break;
                 case SkillType.Ambush:
-                    allowed = TryGetOpponents(actor.Id, request.TargetId, out _, out HexCharacter ambushTarget)
-                        && IsAmbushTarget(actor, ambushTarget);
+                    allowed = _targeting.TryGetOpponents(actor.Id, request.TargetId, out _, out HexCharacter ambushTarget)
+                        && _targeting.IsAmbushTarget(actor, ambushTarget);
                     break;
                 case SkillType.PullSelf:
                 case SkillType.PullTarget:
-                    allowed = TryGetOpponents(actor.Id, request.TargetId, out _, out HexCharacter pullTarget)
-                        && IsVisibleTo(actor.Team, request.TargetId)
+                    allowed = _targeting.TryGetOpponents(actor.Id, request.TargetId, out _, out HexCharacter pullTarget)
+                        && _targeting.IsVisibleTo(actor.Team, request.TargetId)
                         && (request.Path != null ? IsValidPullPath(actor, pullTarget, request.Skill, request.Path)
                             : TryBuildPullPath(actor, pullTarget, request.Skill,
                                 request.Line ?? GetPullCenterLine(actor, pullTarget), _skillQueryPath));
@@ -136,8 +136,8 @@ namespace RaggedBanner.Combat
 
         bool CanRequestBasicAttack(SkillUseRequest request, HexCharacter actor)
         {
-            if (!TryGetOpponents(actor.Id, request.TargetId, out _, out HexCharacter target)
-                || !IsVisibleTo(actor.Team, target.Id))
+            if (!_targeting.TryGetOpponents(actor.Id, request.TargetId, out _, out HexCharacter target)
+                || !_targeting.IsVisibleTo(actor.Team, target.Id))
             {
                 return false;
             }
@@ -147,7 +147,7 @@ namespace RaggedBanner.Combat
                 HexCoordinate position = request.Path.Count == 0 ? actor.Coordinate : request.Path[request.Path.Count - 1];
                 return IsValidMovementPath(actor, request.Path)
                     && actor.Skills.IsInRange(SkillType.BasicAttack, position.DistanceTo(target.Coordinate))
-                    && HasSkillLineOfSight(actor, SkillType.BasicAttack, position, target.Coordinate);
+                    && _targeting.HasSkillLineOfSight(actor, SkillType.BasicAttack, position, target.Coordinate);
             }
 
             BattlePathLine line = request.Line ?? BattlePathLine.Between(actor.Coordinate, target.Coordinate);
@@ -157,7 +157,7 @@ namespace RaggedBanner.Combat
                 HexCoordinate position = request.AttackPosition.Value;
                 return _board.IsValid(position)
                     && actor.Skills.IsInRange(SkillType.BasicAttack, position.DistanceTo(target.Coordinate))
-                    && HasSkillLineOfSight(actor, SkillType.BasicAttack, position, target.Coordinate)
+                    && _targeting.HasSkillLineOfSight(actor, SkillType.BasicAttack, position, target.Coordinate)
                     && _pathfinder.TryFindPath(_board, actor.Coordinate, position, actor.MovementRemaining, line, _skillQueryPath);
             }
 
