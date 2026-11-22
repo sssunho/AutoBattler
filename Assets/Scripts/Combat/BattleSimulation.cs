@@ -54,7 +54,6 @@ namespace RaggedBanner.Combat
         public bool IsReactionAttack => _phase == BattleActionPhase.Attacking && _attackExecution.Context.Origin == BattleAttackOrigin.Reaction;
         public bool IsMovementPaused => _movement.IsPaused;
         public bool IsWaitingForMovementCompletion => _movement.WaitingForCompletion;
-        public uint VisibilityVersion => _visibilityVersion;
 
         public BattleSimulation(int width, int height, BattleRules rules = null, int? randomSeed = null)
         {
@@ -231,66 +230,10 @@ namespace RaggedBanner.Combat
             return true;
         }
 
-        public bool CanPrepareOverwatch(int unitId)
-        {
-            return CanSelectSkill(unitId, SkillType.Overwatch).CanUse;
-        }
-
         public bool IsVisibleTo(BattleTeam team, int targetId)
         {
             return _board.TryGetUnit(targetId, out HexCharacter target) && target.Health > 0
                 && (target.Team == team || !target.IsStealthed);
-        }
-
-        public bool CanEnterStealth(int unitId)
-        {
-            return CanSelectSkill(unitId, SkillType.Stealth).CanUse;
-        }
-
-        bool ExecuteEnterStealth(int unitId)
-        {
-            if (!CanEnterStealth(unitId))
-            {
-                return false;
-            }
-
-            _board.TryGetUnit(unitId, out HexCharacter unit);
-            SpendSkillCost(unit);
-            unit.EnterStealth();
-            InvalidateVisibility();
-            return true;
-        }
-
-        public bool CanSelectAmbush(int unitId)
-        {
-            return CanSelectSkill(unitId, SkillType.Ambush).CanUse;
-        }
-
-        public bool CanAmbush(int attackerId, int targetId)
-        {
-            return CanSelectAmbush(attackerId)
-                && TryGetOpponents(attackerId, targetId, out HexCharacter attacker, out HexCharacter target)
-                && IsAmbushTarget(attacker, target);
-        }
-
-        bool ExecuteAmbush(int attackerId, int targetId)
-        {
-            if (!CanAmbush(attackerId, targetId))
-            {
-                return false;
-            }
-
-            _movement.DiscardRemainingPath();
-            _actingUnitId = attackerId;
-            _targetUnitId = targetId;
-            _phase = BattleActionPhase.ReadyToAttack;
-            return true;
-        }
-
-        bool CanUseAmbush(HexCharacter unit)
-        {
-            return unit.Health > 0 && unit.IsStealthed && !unit.HasUsedAmbush
-                && HasSkillResources(unit, SkillType.Ambush);
         }
 
         bool IsAmbushTarget(HexCharacter attacker, HexCharacter target)
@@ -300,97 +243,6 @@ namespace RaggedBanner.Combat
                 && HasSkillLineOfSight(attacker, SkillType.Ambush, attacker.Coordinate, target.Coordinate)
                 && BattleFacing.Classify(target.Facing, target.Coordinate, attacker.Coordinate)
                     == BattleRelativeDirection.Rear;
-        }
-
-        bool ExecutePrepareOverwatch(int unitId, HexDirection direction)
-        {
-            if ((uint)direction >= 6 || !CanPrepareOverwatch(unitId))
-            {
-                return false;
-            }
-
-            _board.TryGetUnit(unitId, out HexCharacter unit);
-            SpendSkillCost(unit);
-            unit.SetFacing(direction);
-            RefreshDetection();
-            unit.PrepareOverwatch(direction);
-            Reveal(unit);
-            _turnOrder.MoveToNextTurn(_board);
-            BeginCurrentTurn();
-            return true;
-        }
-
-        public void CopyOverwatchStates(List<BattleOverwatchState> destination)
-        {
-            destination?.Clear();
-
-            if (destination == null || _state != BattleState.Running)
-            {
-                return;
-            }
-
-            foreach (HexCharacter unit in _board.Units)
-            {
-                if (unit.IsOverwatching)
-                {
-                    unit.Skills.GetRange(SkillType.Overwatch, out int minRange, out int maxRange);
-                    destination.Add(new BattleOverwatchState(unit.Id, unit.Coordinate,
-                        unit.OverwatchDirection, maxRange, minRange));
-                }
-            }
-        }
-
-        public bool TryGetActionRange(int unitId, List<HexCoordinate> movementDestinations,
-            List<BattleAttackTarget> attackTargets)
-        {
-            movementDestinations?.Clear();
-            attackTargets?.Clear();
-
-            if (movementDestinations == null || attackTargets == null
-                || _state != BattleState.Running || IsBusy || CurrentUnitId != unitId
-                || !_board.TryGetUnit(unitId, out HexCharacter unit))
-            {
-                return false;
-            }
-
-            _rangePathfinder.FindReachablePositions(_board, unit.Coordinate, unit.MovementRemaining, _rangePositions);
-
-            for (int i = 1; i < _rangePositions.Count; i++)
-            {
-                movementDestinations.Add(_rangePositions[i].Coordinate);
-            }
-
-            if (unit.ActionPoints < unit.Skills.BasicAttack.ActionPointCost)
-            {
-                return true;
-            }
-
-            foreach (HexCharacter candidate in _board.Units)
-            {
-                if (!CanStartAttack(unitId, candidate.Id, out _, out HexCharacter target))
-                {
-                    continue;
-                }
-
-                if (unit.Skills.IsInRange(SkillType.BasicAttack, unit.Coordinate.DistanceTo(target.Coordinate))
-                    && HasSkillLineOfSight(unit, SkillType.BasicAttack, unit.Coordinate, target.Coordinate))
-                {
-                    attackTargets.Add(new BattleAttackTarget(target.Id, false));
-                    continue;
-                }
-
-                for (int i = 1; i < _rangePositions.Count; i++)
-                {
-                    if (unit.Skills.IsInRange(SkillType.BasicAttack, _rangePositions[i].Coordinate.DistanceTo(target.Coordinate))
-                        && HasSkillLineOfSight(unit, SkillType.BasicAttack, _rangePositions[i].Coordinate, target.Coordinate))
-                    {
-                        attackTargets.Add(new BattleAttackTarget(target.Id, true));
-                        break;
-                    }
-                }
-            }
-
-            return true;
         }
 
         static long GetHexDistance(HexCoordinate from, HexCoordinate to)
@@ -821,123 +673,6 @@ namespace RaggedBanner.Combat
             _movement.Reset();
         }
 
-        BattleMovementPermission EvaluateMovement(BattleMovementRequest request)
-        {
-            if (!_board.TryGetUnit(request.UnitId, out HexCharacter unit) || unit.Health <= 0
-                || unit.Coordinate != request.From || request.From.DistanceTo(request.To) != 1
-                || !_board.IsValid(request.To) || _board.IsOccupied(request.To))
-            {
-                return BattleMovementPermission.Rejected;
-            }
-
-            _reactions.ClearPending();
-
-            if (request.Kind == MovementKind.Normal)
-            {
-                for (int i = 0; i < _turnOrder.Count; i++)
-                {
-                    int reactorId = _turnOrder.GetUnitId(i);
-
-                    if (CanUseOpportunityAttack(reactorId, request, out _, out _))
-                    {
-                        _reactions.Add(new BattleReactionRequest(BattleReactionType.OpportunityAttack,
-                            reactorId, request.UnitId, i));
-                    }
-
-                    if (CanUseOverwatch(reactorId, request, out _, out _))
-                    {
-                        _reactions.Add(new BattleReactionRequest(BattleReactionType.Overwatch,
-                            reactorId, request.UnitId, i));
-                    }
-                }
-            }
-
-            return _reactions.HasPending ? BattleMovementPermission.PendingReaction : BattleMovementPermission.Allowed;
-        }
-
-        bool CanUseOpportunityAttack(int reactorId, BattleMovementRequest request,
-            out HexCharacter reactor, out HexCharacter target)
-        {
-            reactor = null;
-            target = null;
-            return request.Kind == MovementKind.Normal
-                && TryGetOpponents(reactorId, request.UnitId, out reactor, out target)
-                && IsVisibleTo(reactor.Team, target.Id)
-                && target.Coordinate == request.From
-                && reactor.Traits.Has(TraitType.OpportunityAttack)
-                && reactor.Coordinate.DistanceTo(request.From) == 1
-                && reactor.Coordinate.DistanceTo(request.To) > 1
-                && reactor.Skills.IsInRange(SkillType.BasicAttack, reactor.Coordinate.DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(reactor, SkillType.BasicAttack, reactor.Coordinate, target.Coordinate)
-                && !_reactions.HasUsedOpportunity(reactorId, target.Id);
-        }
-
-        bool TryBeginReaction(out HexAttackStep step)
-        {
-            step = default;
-
-            while (_state == BattleState.Running && _reactions.TryTakeNext(out BattleReactionRequest reaction))
-            {
-                if (reaction.TargetId != _movementRequest.UnitId)
-                {
-                    continue;
-                }
-
-                HexCharacter reactor;
-                HexCharacter target;
-
-                switch (reaction.Type)
-                {
-                    case BattleReactionType.OpportunityAttack:
-                        if (!CanUseOpportunityAttack(reaction.ReactorId, _movementRequest, out reactor, out target))
-                        {
-                            continue;
-                        }
-
-                        _reactions.RecordOpportunity(reactor.Id, target.Id);
-                        break;
-                    case BattleReactionType.Overwatch:
-                        if (!CanUseOverwatch(reaction.ReactorId, _movementRequest, out reactor, out target))
-                        {
-                            continue;
-                        }
-
-                        reactor.ClearOverwatch();
-                        break;
-                    default:
-                        continue;
-                }
-
-                step = IssueAttack(reactor, target, BattleAttackOrigin.Reaction);
-                return true;
-            }
-
-            _phase = BattleActionPhase.Settling;
-            return false;
-        }
-
-        bool CanUseOverwatch(int reactorId, BattleMovementRequest request,
-            out HexCharacter reactor, out HexCharacter target)
-        {
-            reactor = null;
-            target = null;
-            if (request.Kind != MovementKind.Normal
-                || !TryGetOpponents(reactorId, request.UnitId, out reactor, out target)
-                || !IsVisibleTo(reactor.Team, target.Id)
-                || target.Coordinate != request.From || !reactor.IsOverwatching
-                || !reactor.Skills.Contains(SkillType.Overwatch))
-            {
-                return false;
-            }
-
-            reactor.Skills.GetRange(SkillType.Overwatch, out int minRange, out int maxRange);
-            return reactor.Skills.IsInRange(SkillType.BasicAttack, reactor.Coordinate.DistanceTo(target.Coordinate))
-                && HasSkillLineOfSight(reactor, SkillType.BasicAttack, reactor.Coordinate, target.Coordinate)
-                && HasSkillLineOfSight(reactor, SkillType.Overwatch, reactor.Coordinate, target.Coordinate)
-                && BattleOverwatchArea.Contains(reactor.Coordinate, reactor.OverwatchDirection,
-                    maxRange, request.From, minRange);
-        }
-
         HexAttackStep IssueAttack(HexCharacter attacker, HexCharacter target, BattleAttackOrigin origin,
             bool ambush = false)
         {
@@ -1050,35 +785,6 @@ namespace RaggedBanner.Combat
             }
 
             return false;
-        }
-
-        void RefreshDetection()
-        {
-            InvalidateVisibility();
-
-            foreach (HexCharacter unit in _board.Units)
-            {
-                if (unit.IsStealthed && !unit.IsInvisible && IsDetected(unit))
-                {
-                    unit.ClearStealth();
-                }
-            }
-        }
-
-        void Reveal(HexCharacter unit)
-        {
-            if (unit.ClearStealth())
-            {
-                InvalidateVisibility();
-            }
-        }
-
-        void InvalidateVisibility()
-        {
-            unchecked
-            {
-                _visibilityVersion++;
-            }
         }
 
         bool TryGetOpponents(int attackerId, int targetId, out HexCharacter attacker, out HexCharacter target)
