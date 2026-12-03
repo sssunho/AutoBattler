@@ -319,12 +319,12 @@ C3 이후에는 Lv1 전술의 선택을, C4 이후에는 전문화 차이를, C5
 
 **상태:** 승인된 연결 설계의 구현·정적 점검·독립 리뷰 완료. 이 항목은 연결 구현 당시의 이력으로, 사용자가 기본 구동과 시작점 부족 시 아군 3명 배치를 확인했다. 후속 승패·결과·재시작 구현과 컴파일·실행 확인은 다음 항목에 기록한다.
 
-- 씬 책임: 공통 `Assets/Scenes/Battle.unity`가 전투 진입점·Runner·입력·HUD·카메라·EventSystem을 소유하고, 저장 맵의 씬을 Additive로 불러온다. Mine의 기존 전투 구성은 공통 씬으로 옮기고 수동 배치 캐릭터 5개는 제거했다. Mine에 남은 환경·조명·Fog·Hex 설정은 유지했다. 전투 실행에는 맵툴의 Fog 임시 해제를 적용하지 않는다.
+- 씬 책임: 공통 `Assets/Scenes/Battle.unity`가 전투 진입점·Runner·입력·HUD·카메라·EventSystem을 소유하고, 저장 맵의 씬을 Additive로 불러온다. Mine의 기존 전투 구성은 공통 씬으로 옮기고 수동 배치 캐릭터 5개는 제거했다. Mine에 남은 환경·조명·Fog·Hex 설정은 유지했다. 전투 실행에는 맵툴의 Fog 임시 해제를 적용하지 않는다. 카메라 소유는 2026-12-03 이력에서 맵 씬 카메라 사용으로 바뀌었다.
 - 실행 설정: `BattleStartController`에 저장 맵, 순서 있는 테스트 직업 목록, `MercenaryDataList`, 직업별 View 프리팹, seed를 지정한다. 전사·도적·궁수 프리팹은 기존 Mine의 테스트 모델·Animator·Collider를 사용한다. Build Settings에 Battle과 Mine을 추가하고 기존 SampleScene은 유지했다.
 - 배치 규칙: 고정 Enemy는 저장 직업·좌표·방향을 사용한다. 시작 지점은 원본을 변경하지 않고 복사하여 order 오름차순으로 정렬하며, 테스트 편성 앞에서부터 대응시킨다. 부족한 시작점 수만큼 후순위 용병을 생성하지 않는다. 최종 생성 목록은 Player 편성 순서 다음에 Enemy 저장 순서로 구성한다.
 - 수치 연결: `MercenaryDataList`를 명시적으로 검증하고 `ClassDefinition`의 HP·이동력·속성 방어·기본 공격 피해·사거리·속성·치명타 확률을 전투 수치로 복사한다. 치명타는 0~1 값을 정수 백분율로 반올림한다. 최대 HP로 시작하며, 정적 정의에 전투 상태를 저장하지 않는다. 당시 능력 목록·AbilitySettings 연결과 기존 직업 능력 개편은 포함하지 않았다. 후면 치명타·방향 차단의 후속 Trait 연결은 2026-11-05 이력에 기록한다.
 - 초기화·오류 처리: Runner의 기존 수동 등록 모드와 외부 입력 모드를 분리했다. 모든 참가자의 생성·View 연결·공격 애니메이션 설정 확인이 끝나면 한 번 전투를 시작한다. 잘못된 맵·중복 배치·프리팹 누락·편성 상한 초과·한 진영 0명은 시작 오류로 처리한다. 생성 중 실패하면 부분 전투를 남기지 않고 생성 View와 시뮬레이션을 정리한다. 중복 시작 요청은 거절한다. 재시작 UI는 이 단계에서 제외했으며 아래 후속 단계에서 구현했다.
-- 자원 수명: 전투 입력·HUD는 준비 완료 후 켠다. 카메라는 배치된 Player 중심으로 이동시킨 뒤 기존 이동 컴포넌트를 활성화하여 시작 위치 캐시가 맞도록 했다. 종료·취소 시 소유한 전투를 먼저 정리하고 직접 로드한 맵 씬만 해제하며, 로드 도중 종료돼도 완료 후 맵을 정리한다.
+- 자원 수명: 전투 입력·HUD는 준비 완료 후 켠다. 카메라는 배치된 Player 중심으로 이동시킨 뒤 기존 이동 컴포넌트를 활성화하여 시작 위치 캐시가 맞도록 했다. 이 카메라 이동과 이동 컴포넌트 제어는 2026-12-03 이력에서 제거했다. 종료·취소 시 소유한 전투를 먼저 정리하고 직접 로드한 맵 씬만 해제하며, 로드 도중 종료돼도 완료 후 맵을 정리한다.
 - 정적 점검·독립 리뷰: 씬·프리팹의 로컬 fileID와 외부 GUID, Controller 직렬화 필드 연결, asmdef 의존성을 확인했다. 프리팹 모델의 기존 씬 회전과 Canvas의 0 스케일을 정리했다. 독립 리뷰에서 유닛 생성 도중 진입점이 비활성화되면 입력·HUD가 다시 켜질 수 있는 문제를 발견해, 초기화 직후 취소 상태 재확인·직접 정리와 각 컨트롤 활성화 시 재확인을 추가했다. 공격 애니메이션 검증 실패 시에도 전체 생성물을 한 번씩 정리하도록 보완했고, 변경 경로 재검토에서 미해결 결함은 발견하지 못했다.
 - 테스트 작성과 실행 범위: `BattleMapPreparationTests`, `BattleMapRunnerTests`, `BattleMapSceneTests`에 정렬·인원 부족·수치 변환·잘못된 입력·실패 정리·재진입·생성 중 취소·실제 프로젝트 프리팹 초기화 검증을 추가했다. 이번 연결 구현에서 에이전트는 컴파일·빌드·테스트 실행·Play 검증을 수행하지 않았다. 앞선 맵툴 테스트 26개 통과 기록을 이번 연결용 테스트의 통과로 해석하지 않는다.
 - 사용자 실행 확인: 사용자가 전투 연결이 잘 작동하는 것으로 보이며 아군은 3명까지만 배치됐다고 보고했다. 당시 설정은 테스트 용병 4명·시작 지점 3개이므로, 기본 구동과 시작점 부족 시 초과 인원을 배치하지 않는 처리를 사용자 확인으로 기록한다. 정확한 참가자 대응 순서·좌표·방향, Enemy 배치 정확도, 수치·seed 재현, 실패·취소·해제 경로, 전투 완료·재시작까지 확인된 것으로 확대하지 않는다.
@@ -421,3 +421,14 @@ C3 이후에는 Lv1 전술의 선택을, C4 이후에는 전문화 차이를, C5
 - 보류: 상태이상, Lv5, 장비 조합, 실제 사격 애니메이션·완성된 투사체 아트, 전투 재미·밸런스 비교. 현재 방향 표시는 계속 보류한다. 투사체 외형과 타격 자세의 정밀한 시각 검수는 에이전트가 수행하지 않았다.
 
 **주요 위치:** `Assets/Scripts/Combat/SkillSet.cs`, `BattleSimulation.Skills.cs`, `BattleAttackExecution.cs`, `BattleSimulation.Spirits.cs`, `BattleSimulation.Environment.cs`, `BattleSimulation.Smoke.cs`, `Assets/Scripts/CombatView/BattleSkillBarView.cs`, `BattleSkillSlotView.cs`, `BattleRangeController.cs`, `BattleProjectilePath.cs`, `BattleRunner.Presentation.cs`, `HexCharacterView.cs`, `Assets/Scripts/AnimationData`, `Assets/Scripts/AnimationPlayback`, `Assets/Scripts/AnimationEventTool`, `Assets/GameData/Animations/Profiles`, `Assets/Prefabs/UI/BattleSkillBar.prefab`.
+
+### 2026-12-03: 전투 맵 씬 카메라 사용
+
+**상태:** 승인 설계의 구현, 설계·코드에 대한 독립 및 비판적 리뷰 Pass, Unity 에디터 컴파일과 EditMode 테스트 통과. 저장 맵이 가리키는 `Assets/Scenes/Mine/Mine.unity`가 현재 디스크에 없어 Play 실행 확인은 하지 않았다. 이 항목은 2026-11-01 전투 연결 이력의 카메라 소유·포커스 기록보다 우선한다.
+
+- 카메라 책임: 전투는 Additive로 불러온 맵 씬에 배치된 카메라를 배치 위치 그대로 사용한다. `Battle.unity`의 카메라는 로딩·오류 화면용으로 남는다. 배치된 Player 중심으로 카메라를 옮기던 처리와 `BattleStartController`의 카메라 이동 컴포넌트 제어(`_cameraMovement`)를 제거했다. 맵 카메라의 이동 컴포넌트는 맵 씬이 소유한다.
+- 맵 씬 조건: 활성 카메라가 정확히 1대이고 화면에 출력(`targetTexture` 없음)해야 한다. 비활성 카메라는 무시한다. 활성 AudioListener는 없거나 맵 카메라 GameObject 위의 1개만 허용한다. 기존의 전투 컴포넌트·활성 EventSystem 금지와 HexMapView 1개 조건은 유지한다. 맵툴은 대상 씬의 카메라·AudioListener를 끄므로 영향이 없다.
+- 전환 수명: 활성 카메라는 항상 1대다. 맵 씬 로드 검증을 통과하면 세션이 맵 카메라를 꺼 둔다. 전투 초기화와 취소 재확인이 끝나고 Running으로 넘어가기 직전에 맵 카메라를 재확인한 뒤 호스트 카메라를 끄고 맵 카메라를 켜며, 입력·유닛 오버레이 카메라도 바꾼다. 맵을 해제할 때 한 곳(`DisposeMap`)에서 호스트 카메라와 입력·오버레이 카메라를 복원한다. 맵을 유지하는 오류(연결 중단·재시작 실패)에서는 맵 카메라를 유지한다. 재시작은 같은 맵 카메라와 위치·확대를 유지한다.
+- 검증: Unity 에디터 컴파일 오류 0건. EditMode `RaggedBanner.Combat.Tests`·`RaggedBanner.BattleMapData.Tests` 1154/1154 통과. 카메라 개수·렌더 텍스처·AudioListener 검사, 전환과 복원, 맵 해제 오류의 복원, 사용할 수 없는 맵 카메라의 실패 처리 테스트를 추가했다. 코드 리뷰 후 반영한 재확인 실패 가드와 테스트 보강은 테스트만 다시 실행했고 리뷰는 다시 받지 않았다.
+- 남은 확인: 실제 Additive 로드에서 카메라 겹침이 없는지, 맵 카메라 기준 입력 레이캐스트와 오버레이 위치, 오류 해제와 Play 종료 시 호스트 카메라 복원은 Play 확인이 필요하다. 로딩·오류 중 맵 카메라 이동 가능, Running 중 맵 카메라의 외부 파괴 감지, URP Overlay 카메라 검사는 범위 밖으로 남긴다. `Battle.unity`에 남은 `_cameraMovement` 직렬화 값은 사용되지 않으며 씬 저장 시 정리된다.
+- 변경 위치: `Assets/Scripts/CombatView/BattleMapSceneSession.cs`, `BattleStartController.cs`, `BattleInputController.cs`, `BattleUnitOverlayController.cs`, `Assets/Tests/Editor/TurnBasedCombat/BattleMapSceneTests.cs`.

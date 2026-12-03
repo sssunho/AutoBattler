@@ -97,6 +97,11 @@ namespace RaggedBanner.Combat.Unity
             return float.IsNaN(value) || float.IsInfinity(value) ? fallback : value;
         }
 
+        internal void SetWorldCamera(Camera camera)
+        {
+            _worldCamera = camera;
+        }
+
         void LateUpdate()
         {
             BindPresentation();

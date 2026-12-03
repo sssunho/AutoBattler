@@ -14,6 +14,7 @@ namespace RaggedBanner.Combat.Unity
         AsyncOperation _loadOperation;
         AsyncOperation _unloadOperation;
         HexMapView _mapView;
+        Camera _mapCamera;
         string _scenePath;
         string _validationError;
         string _cleanupError;
@@ -21,7 +22,7 @@ namespace RaggedBanner.Combat.Unity
         bool _disposed;
         bool _attached;
 
-        internal event Action<HexMapView> Ready;
+        internal event Action<HexMapView, Camera> Ready;
         internal event Action<string> Failed;
 
         internal string CleanupError => _cleanupError;
@@ -105,15 +106,20 @@ namespace RaggedBanner.Combat.Unity
 
             try
             {
-                if (!TryFindMap(scene, out _mapView, out _validationError))
+                if (!TryFindMap(scene, out _mapView, out _mapCamera, out _validationError))
                 {
                     _mapView = null;
+                    _mapCamera = null;
                     DeactivateScene(scene);
+                    return;
                 }
+
+                _mapCamera.enabled = false;
             }
             catch (Exception exception)
             {
                 _mapView = null;
+                _mapCamera = null;
                 _validationError = "Could not validate the battle map: " + exception.Message;
                 DeactivateScene(scene);
             }
@@ -131,9 +137,10 @@ namespace RaggedBanner.Combat.Unity
                 return;
             }
 
-            if (_validationError != null || _mapView == null || !_mapScene.IsValid() || !_mapScene.isLoaded)
+            if (_validationError != null || _mapView == null || _mapCamera == null
+                || !_mapScene.IsValid() || !_mapScene.isLoaded)
             {
-                Fail(_validationError ?? "The loaded scene did not provide a valid HexMapView.");
+                Fail(_validationError ?? "The loaded scene did not provide a valid HexMapView and camera.");
                 return;
             }
 
@@ -149,7 +156,7 @@ namespace RaggedBanner.Combat.Unity
                 return;
             }
 
-            Ready?.Invoke(_mapView);
+            Ready?.Invoke(_mapView, _mapCamera);
         }
 
         void OnSceneUnloaded(Scene scene)
@@ -167,6 +174,7 @@ namespace RaggedBanner.Combat.Unity
 
             _mapScene = default;
             _mapView = null;
+            _mapCamera = null;
 
             if (!_disposed)
             {
@@ -195,6 +203,7 @@ namespace RaggedBanner.Combat.Unity
             Ready = null;
             Failed = null;
             _mapView = null;
+            _mapCamera = null;
 
             if (_loadOperation == null)
             {
@@ -308,9 +317,10 @@ namespace RaggedBanner.Combat.Unity
             }
         }
 
-        internal static bool TryFindMap(Scene scene, out HexMapView mapView, out string error)
+        internal static bool TryFindMap(Scene scene, out HexMapView mapView, out Camera mapCamera, out string error)
         {
             mapView = null;
+            mapCamera = null;
 
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -320,6 +330,9 @@ namespace RaggedBanner.Combat.Unity
 
             GameObject[] roots = scene.GetRootGameObjects();
             int mapCount = 0;
+            int cameraCount = 0;
+            int listenerCount = 0;
+            AudioListener listener = null;
 
             for (int i = 0; i < roots.Length; i++)
             {
@@ -339,6 +352,8 @@ namespace RaggedBanner.Combat.Unity
                         || behaviour is BattleUnitOverlayController
                         || behaviour is EventSystem && behaviour.isActiveAndEnabled)
                     {
+                        mapView = null;
+                        mapCamera = null;
                         error = "The map scene must not contain battle units, battle controllers, or an active EventSystem.";
                         return false;
                     }
@@ -350,8 +365,8 @@ namespace RaggedBanner.Combat.Unity
                 {
                     if (cameras[j].isActiveAndEnabled)
                     {
-                        error = "The map scene must not contain an active camera. Battle owns the camera.";
-                        return false;
+                        mapCamera = cameras[j];
+                        cameraCount++;
                     }
                 }
 
@@ -361,14 +376,36 @@ namespace RaggedBanner.Combat.Unity
                 {
                     if (listeners[j].isActiveAndEnabled)
                     {
-                        error = "The map scene must not contain an active AudioListener.";
-                        return false;
+                        listener = listeners[j];
+                        listenerCount++;
                     }
                 }
             }
 
+            if (cameraCount != 1)
+            {
+                mapCamera = null;
+                error = "The map scene must contain exactly one active camera. Found: " + cameraCount + ".";
+                return false;
+            }
+
+            if (mapCamera.targetTexture != null)
+            {
+                mapCamera = null;
+                error = "The map scene camera must render to the screen, not a render texture.";
+                return false;
+            }
+
+            if (listenerCount > 1 || listener != null && listener.gameObject != mapCamera.gameObject)
+            {
+                mapCamera = null;
+                error = "The map scene may only have an active AudioListener on its camera.";
+                return false;
+            }
+
             if (mapCount != 1)
             {
+                mapCamera = null;
                 error = "The map scene must contain exactly one HexMapView. Found: " + mapCount + ".";
                 return false;
             }
@@ -376,6 +413,7 @@ namespace RaggedBanner.Combat.Unity
             if (!mapView.isActiveAndEnabled || mapView.Width <= 0 || mapView.Height <= 0
                 || !IsFinite(mapView.HexSize) || mapView.HexSize <= 0f)
             {
+                mapCamera = null;
                 error = "HexMapView must be enabled with positive dimensions and a finite positive hex size.";
                 return false;
             }
@@ -386,6 +424,7 @@ namespace RaggedBanner.Combat.Unity
             {
                 if (!IsFinite(matrix[i]))
                 {
+                    mapCamera = null;
                     error = "HexMapView has a non-finite transform.";
                     return false;
                 }
@@ -393,6 +432,7 @@ namespace RaggedBanner.Combat.Unity
 
             if (!IsFinite(matrix.determinant) || matrix.determinant == 0f)
             {
+                mapCamera = null;
                 error = "HexMapView requires a finite, non-zero transform scale.";
                 return false;
             }

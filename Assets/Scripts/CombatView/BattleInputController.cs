@@ -83,6 +83,11 @@ namespace RaggedBanner.Combat.Unity
             }
         }
 
+        internal void SetCamera(Camera camera)
+        {
+            _inputCamera = camera;
+        }
+
         void Start()
         {
             if (_inputCamera == null)

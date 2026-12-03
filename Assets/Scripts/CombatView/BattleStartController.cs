@@ -55,9 +55,6 @@ namespace RaggedBanner.Combat.Unity
         Camera _battleCamera;
 
         [SerializeField]
-        Behaviour _cameraMovement;
-
-        [SerializeField]
         BattleResultView _resultView;
 
         [SerializeField]
@@ -95,7 +92,6 @@ namespace RaggedBanner.Combat.Unity
         void Awake()
         {
             SetInputEnabled(false);
-            SetCameraMovementEnabled(false);
             BindResultView();
             RefreshPresentation();
         }
@@ -148,7 +144,6 @@ namespace RaggedBanner.Combat.Unity
             }
 
             SetInputEnabled(false);
-            SetCameraMovementEnabled(false);
             BindResultView();
             BindRunner();
             _requestedDefinition = _mapDefinition;
@@ -200,14 +195,6 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            if (_cameraMovement != null && (_cameraMovement == this || _cameraMovement == _runner
-                || _cameraMovement == _input || _cameraMovement == _battleCamera
-                || _cameraMovement.gameObject != _battleCamera.gameObject))
-            {
-                error = "Camera movement must reference a separate behaviour on the battle camera.";
-                return false;
-            }
-
             if (_resultView == null || _overlays == null
                 || !_resultView.transform.IsChildOf(_battleHud.transform)
                 || !_overlays.transform.IsChildOf(_battleHud.transform))
@@ -220,7 +207,7 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        void OnMapReady(HexMapView mapView)
+        void OnMapReady(HexMapView mapView, Camera mapCamera)
         {
             if (this == null || !isActiveAndEnabled || _phase != BattleStartPhase.Loading)
             {
@@ -242,8 +229,7 @@ namespace RaggedBanner.Combat.Unity
                     _requestedClassData, _requestedPrefabs,
                     mapView.Width, mapView.Height, _boundRunner.MaxPlayerUnits,
                     out BattleSpawnInput[] inputs, out int skippedCount, out string error, _requestedPartySpecializations,
-                    _requestedEquipment)
-                    || !TryFocusCamera(mapView, inputs, out error))
+                    _requestedEquipment))
                 {
                     Fail(error);
                     return;
@@ -273,11 +259,24 @@ namespace RaggedBanner.Combat.Unity
                     return;
                 }
 
+                if (mapCamera == null || mapCamera.gameObject.scene != mapView.gameObject.scene
+                    || !mapCamera.gameObject.activeInHierarchy)
+                {
+                    StopOwnedBattle();
+
+                    if (this != null && isActiveAndEnabled && _phase == BattleStartPhase.Loading)
+                    {
+                        Fail("전장 카메라를 사용할 수 없습니다.");
+                    }
+
+                    return;
+                }
+
                 _snapshot = new BattleRestartSnapshot(mapView, inputs, _boundRunner.Rules, _requestedSeed, skippedCount);
                 _skippedPlayerCount = skippedCount;
+                ActivateMapCamera(mapCamera);
                 _phase = BattleStartPhase.Running;
                 _status = string.Empty;
-                SetCameraMovementEnabled(true);
                 RefreshPresentation();
             }
             catch (Exception exception)
@@ -472,42 +471,6 @@ namespace RaggedBanner.Combat.Unity
                 && _boundRunner != null && _boundRunner.isActiveAndEnabled && _boundRunner.IsInitialized;
         }
 
-        bool TryFocusCamera(HexMapView mapView, BattleSpawnInput[] inputs, out string error)
-        {
-            Vector3 center = Vector3.zero;
-            int count = 0;
-
-            for (int i = 0; i < inputs.Length; i++)
-            {
-                if (inputs[i].Team == BattleTeam.Player)
-                {
-                    center += mapView.AxialToWorld(inputs[i].Coordinate);
-                    count++;
-                }
-            }
-
-            Plane plane = new Plane(mapView.transform.up, mapView.transform.position);
-            Ray ray = new Ray(_battleCamera.transform.position, _battleCamera.transform.forward);
-
-            if (count == 0 || !plane.Raycast(ray, out float distance))
-            {
-                error = "The battle camera must face the map plane.";
-                return false;
-            }
-
-            Vector3 position = _battleCamera.transform.position + center / count - ray.GetPoint(distance);
-
-            if (!IsFinite(position.x) || !IsFinite(position.y) || !IsFinite(position.z))
-            {
-                error = "The battle camera focus position is not finite.";
-                return false;
-            }
-
-            _battleCamera.transform.position = position;
-            error = null;
-            return true;
-        }
-
         void RefreshPresentation()
         {
             if (this == null)
@@ -541,13 +504,35 @@ namespace RaggedBanner.Combat.Unity
             }
         }
 
-        void SetCameraMovementEnabled(bool value)
+        void ActivateMapCamera(Camera mapCamera)
         {
-            if (this != null && _cameraMovement != null && _cameraMovement.gameObject.scene == gameObject.scene
-                && _cameraMovement != this && _cameraMovement != _runner
-                && _cameraMovement != _input && _cameraMovement != _battleCamera)
+            _battleCamera.enabled = false;
+            mapCamera.enabled = true;
+            _input.SetCamera(mapCamera);
+
+            if (_overlays != null)
             {
-                _cameraMovement.enabled = value && _phase != BattleStartPhase.Closing && isActiveAndEnabled;
+                _overlays.SetWorldCamera(mapCamera);
+            }
+        }
+
+        void RestoreHostCamera()
+        {
+            if (_battleCamera == null)
+            {
+                return;
+            }
+
+            _battleCamera.enabled = true;
+
+            if (_input != null)
+            {
+                _input.SetCamera(_battleCamera);
+            }
+
+            if (_overlays != null)
+            {
+                _overlays.SetWorldCamera(_battleCamera);
             }
         }
 
@@ -607,7 +592,15 @@ namespace RaggedBanner.Combat.Unity
 
             _session.Ready -= OnMapReady;
             _session.Failed -= Fail;
-            _session.Dispose();
+
+            try
+            {
+                _session.Dispose();
+            }
+            finally
+            {
+                RestoreHostCamera();
+            }
 
             if (!string.IsNullOrEmpty(_session.CleanupError))
             {
@@ -636,7 +629,6 @@ namespace RaggedBanner.Combat.Unity
             }
 
             SetInputEnabled(false);
-            SetCameraMovementEnabled(false);
 
             try
             {
@@ -657,11 +649,6 @@ namespace RaggedBanner.Combat.Unity
         void OnDisable()
         {
             Shutdown();
-        }
-
-        static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         void OnGUI()

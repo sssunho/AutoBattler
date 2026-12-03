@@ -36,15 +36,16 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void MapSceneRequiresExactlyOneActiveGrid()
         {
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _), Is.False);
+            CreateObject("Camera").AddComponent<Camera>();
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out _), Is.False);
             HexMapView map = CreateObject("Map").AddComponent<HexMapView>();
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out HexMapView found, out string error), Is.True, error);
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out HexMapView found, out _, out string error), Is.True, error);
             Assert.That(found, Is.SameAs(map));
             map.enabled = false;
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _), Is.False);
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out _), Is.False);
             map.enabled = true;
             CreateObject("Second map").AddComponent<HexMapView>();
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _), Is.False);
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out _), Is.False);
         }
 
         [Test]
@@ -54,18 +55,64 @@ namespace RaggedBanner.Combat.Tests
             GameObject character = CreateObject("Old scene character");
             character.AddComponent<HexCharacterView>();
             character.SetActive(false);
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out string error), Is.False);
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out string error), Is.False);
             StringAssert.Contains("battle units", error);
         }
 
         [Test]
-        public void MapSceneRejectsActiveCameraButAllowsAnInactiveAuthoringCamera()
+        public void MapSceneRequiresExactlyOneActiveScreenCamera()
+        {
+            CreateObject("Map").AddComponent<HexMapView>();
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out string error), Is.False);
+            StringAssert.Contains("exactly one active camera", error);
+            Camera camera = CreateObject("Camera").AddComponent<Camera>();
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out Camera found, out error), Is.True, error);
+            Assert.That(found, Is.SameAs(camera));
+            Camera authoring = CreateObject("Authoring camera").AddComponent<Camera>();
+            authoring.enabled = false;
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out found, out error), Is.True, error);
+            Assert.That(found, Is.SameAs(camera));
+            authoring.enabled = true;
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out found, out _), Is.False);
+            Assert.That(found, Is.Null);
+            authoring.enabled = false;
+            camera.enabled = false;
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out _), Is.False);
+        }
+
+        [Test]
+        public void MapSceneRejectsRenderTextureCamera()
         {
             CreateObject("Map").AddComponent<HexMapView>();
             Camera camera = CreateObject("Camera").AddComponent<Camera>();
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _), Is.False);
-            camera.enabled = false;
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out string error), Is.True, error);
+            RenderTexture texture = new RenderTexture(4, 4, 0);
+
+            try
+            {
+                camera.targetTexture = texture;
+                Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out Camera found, out string error), Is.False);
+                Assert.That(found, Is.Null);
+                StringAssert.Contains("render texture", error);
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void MapSceneAllowsAnAudioListenerOnlyOnItsCamera()
+        {
+            CreateObject("Map").AddComponent<HexMapView>();
+            Camera camera = CreateObject("Camera").AddComponent<Camera>();
+            camera.gameObject.AddComponent<AudioListener>();
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out string error), Is.True, error);
+            AudioListener stray = CreateObject("Listener").AddComponent<AudioListener>();
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out error), Is.False);
+            StringAssert.Contains("AudioListener", error);
+            stray.enabled = false;
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out error), Is.True, error);
         }
 
         [Test]
@@ -73,7 +120,8 @@ namespace RaggedBanner.Combat.Tests
         {
             HexMapView map = CreateObject("Map").AddComponent<HexMapView>();
             map.transform.localScale = new Vector3(1f, 0f, 1f);
-            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out string error), Is.False);
+            CreateObject("Camera").AddComponent<Camera>();
+            Assert.That(BattleMapSceneSession.TryFindMap(_scene, out _, out _, out string error), Is.False);
             StringAssert.Contains("transform scale", error);
         }
 
@@ -171,7 +219,8 @@ namespace RaggedBanner.Combat.Tests
             hud.AddComponent<Canvas>();
             hud.SetActive(false);
             Camera camera = CreateObject("Camera").AddComponent<Camera>();
-            camera.transform.SetPositionAndRotation(new Vector3(0f, 12f, -10f), Quaternion.Euler(45f, 0f, 0f));
+            Camera mapCamera = CreateObject("Map camera").AddComponent<Camera>();
+            mapCamera.enabled = false;
             BattleStartController controller = CreateObject("Controller").AddComponent<BattleStartController>();
             SetField(controller, "_runner", runner);
             SetField(controller, "_input", input);
@@ -193,18 +242,163 @@ namespace RaggedBanner.Combat.Tests
             try
             {
                 typeof(BattleStartController).GetMethod("OnMapReady", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .Invoke(controller, new object[] { map });
+                    .Invoke(controller, new object[] { map, mapCamera });
                 Assert.That(BattleStartupCancellationProbe.Target, Is.Null, controller.Status);
                 Assert.That(controller.IsRunning, Is.False);
                 Assert.That(runner.IsInitialized, Is.False);
                 Assert.That(runner.transform.childCount, Is.Zero);
                 Assert.That(input.enabled, Is.False);
                 Assert.That(hud.activeSelf, Is.False);
+                Assert.That(camera.enabled, Is.True);
+                Assert.That(mapCamera.enabled, Is.False);
             }
             finally
             {
                 runner.ShutdownBattle();
             }
+        }
+
+        [Test]
+        [Category("ProjectContent")]
+        public void MapReadySwitchesToTheMapCameraAndUnloadRestoresTheHostCamera()
+        {
+            BattleStartController controller = CreateLoadingController(out HexMapView map, out BattleRunner runner,
+                out BattleInputController input, out BattleUnitOverlayController overlays, out Camera hostCamera);
+            Camera mapCamera = CreateObject("Map camera").AddComponent<Camera>();
+            mapCamera.enabled = false;
+            Vector3 mapCameraPosition = new Vector3(3f, 9f, -4f);
+            mapCamera.transform.position = mapCameraPosition;
+
+            try
+            {
+                Invoke(controller, "OnMapReady", map, mapCamera);
+                Assert.That(controller.IsRunning, Is.True, controller.Status);
+                Assert.That(hostCamera.enabled, Is.False);
+                Assert.That(mapCamera.enabled, Is.True);
+                Assert.That(mapCamera.transform.position, Is.EqualTo(mapCameraPosition));
+                Assert.That(GetField(input, "_inputCamera"), Is.SameAs(mapCamera));
+                Assert.That(GetField(overlays, "_worldCamera"), Is.SameAs(mapCamera));
+
+                Invoke(controller, "EnterError", "kept map", false);
+                Assert.That(hostCamera.enabled, Is.False);
+                Assert.That(mapCamera.enabled, Is.True);
+
+                Invoke(controller, "Shutdown");
+                Assert.That(hostCamera.enabled, Is.True);
+                Assert.That(GetField(input, "_inputCamera"), Is.SameAs(hostCamera));
+                Assert.That(GetField(overlays, "_worldCamera"), Is.SameAs(hostCamera));
+            }
+            finally
+            {
+                runner.ShutdownBattle();
+            }
+        }
+
+        [Test]
+        [Category("ProjectContent")]
+        public void UnloadErrorWhileRunningRestoresTheHostCamera()
+        {
+            BattleStartController controller = CreateLoadingController(out HexMapView map, out BattleRunner runner,
+                out BattleInputController input, out BattleUnitOverlayController overlays, out Camera hostCamera);
+            Camera mapCamera = CreateObject("Map camera").AddComponent<Camera>();
+            mapCamera.enabled = false;
+
+            try
+            {
+                Invoke(controller, "OnMapReady", map, mapCamera);
+                Assert.That(controller.IsRunning, Is.True, controller.Status);
+                Invoke(controller, "Fail", "map unloaded");
+                Assert.That(controller.Phase, Is.EqualTo(BattleStartPhase.Error));
+                Assert.That(runner.IsInitialized, Is.False);
+                Assert.That(hostCamera.enabled, Is.True);
+                Assert.That(GetField(input, "_inputCamera"), Is.SameAs(hostCamera));
+                Assert.That(GetField(overlays, "_worldCamera"), Is.SameAs(hostCamera));
+            }
+            finally
+            {
+                runner.ShutdownBattle();
+            }
+        }
+
+        [Test]
+        [Category("ProjectContent")]
+        public void UnusableMapCameraFailsWithoutLeavingTheBattleOrSwitchingCameras()
+        {
+            BattleStartController controller = CreateLoadingController(out HexMapView map, out BattleRunner runner,
+                out BattleInputController input, out BattleUnitOverlayController overlays, out Camera hostCamera);
+            Camera mapCamera = CreateObject("Map camera").AddComponent<Camera>();
+            mapCamera.enabled = false;
+            mapCamera.gameObject.SetActive(false);
+
+            try
+            {
+                Invoke(controller, "OnMapReady", map, mapCamera);
+                Assert.That(controller.Phase, Is.EqualTo(BattleStartPhase.Error));
+                Assert.That(runner.IsInitialized, Is.False);
+                Assert.That(runner.transform.childCount, Is.Zero);
+                Assert.That(hostCamera.enabled, Is.True);
+                Assert.That(mapCamera.enabled, Is.False);
+                Assert.That(GetField(input, "_inputCamera"), Is.SameAs(hostCamera));
+                Assert.That(GetField(overlays, "_worldCamera"), Is.SameAs(hostCamera));
+            }
+            finally
+            {
+                runner.ShutdownBattle();
+            }
+        }
+
+        BattleStartController CreateLoadingController(out HexMapView map, out BattleRunner runner,
+            out BattleInputController input, out BattleUnitOverlayController overlays, out Camera hostCamera)
+        {
+            BattleMapDefinition definition = AssetDatabase.LoadAssetAtPath<BattleMapDefinition>(
+                "Assets/GameData/BattleMaps/Mine_BattleMap.asset");
+            MercenaryDataList classData = AssetDatabase.LoadAssetAtPath<MercenaryDataList>(
+                "Assets/GameData/Mercenaries/MercenaryDataList.asset");
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Combat/Warrior.prefab");
+            Assert.That(definition, Is.Not.Null);
+            Assert.That(classData, Is.Not.Null);
+            Assert.That(source, Is.Not.Null);
+            HexCharacterView prefab = source.GetComponent<HexCharacterView>();
+            map = CreateObject("Map").AddComponent<HexMapView>();
+            SetField(map, "_width", 28);
+            SetField(map, "_height", 28);
+            runner = CreateObject("Runner").AddComponent<BattleRunner>();
+            SetField(runner, "_initializationMode", BattleInitializationMode.External);
+            input = CreateObject("Input").AddComponent<BattleInputController>();
+            input.enabled = false;
+            GameObject hud = CreateObject("HUD");
+            hud.AddComponent<Canvas>();
+            GameObject overlayObject = CreateObject("Overlays");
+            overlayObject.transform.SetParent(hud.transform, false);
+            overlays = overlayObject.AddComponent<BattleUnitOverlayController>();
+            hud.SetActive(false);
+            hostCamera = CreateObject("Host camera").AddComponent<Camera>();
+            SetField(input, "_inputCamera", hostCamera);
+            SetField(overlays, "_worldCamera", hostCamera);
+            BattleStartController controller = CreateObject("Controller").AddComponent<BattleStartController>();
+            SetField(controller, "_runner", runner);
+            SetField(controller, "_input", input);
+            SetField(controller, "_overlays", overlays);
+            SetField(controller, "_phase", BattleStartPhase.Loading);
+            SetField(controller, "_battleHud", hud);
+            SetField(controller, "_battleCamera", hostCamera);
+            SetField(controller, "_session", new BattleMapSceneSession(_scene));
+            SetField(controller, "_requestedDefinition", definition);
+            SetField(controller, "_requestedScenePath", definition.ScenePath);
+            SetField(controller, "_requestedParty", new[] { MercenaryClass.Warrior });
+            SetField(controller, "_requestedClassData", classData);
+            SetField(controller, "_requestedPrefabs", new[]
+            {
+                new BattleClassViewPrefab(MercenaryClass.Warrior, prefab),
+                new BattleClassViewPrefab(MercenaryClass.Rogue, prefab),
+                new BattleClassViewPrefab(MercenaryClass.Archer, prefab)
+            });
+            return controller;
+        }
+
+        static void Invoke(object target, string name, params object[] arguments)
+        {
+            target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, arguments);
         }
 
         GameObject CreateObject(string name)
@@ -217,6 +411,11 @@ namespace RaggedBanner.Combat.Tests
         static void SetField(object target, string name, object value)
         {
             target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
+        }
+
+        static object GetField(object target, string name)
+        {
+            return target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
         }
     }
 }
