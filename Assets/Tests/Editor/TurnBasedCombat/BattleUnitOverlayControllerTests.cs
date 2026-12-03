@@ -22,16 +22,18 @@ namespace RaggedBanner.Combat.Tests
         Transform _headAnchor;
         HexCharacter _character;
         Text _combatTextTemplate;
+        RenderTexture _targetTexture;
 
         [SetUp]
         public void SetUp()
         {
+            _targetTexture = new RenderTexture(800, 600, 24);
             _camera = CreateObject("World Camera").AddComponent<Camera>();
+            _camera.targetTexture = _targetTexture;
             _camera.orthographic = true;
             _camera.orthographicSize = 5f;
             _camera.nearClipPlane = 0.3f;
             _camera.farClipPlane = 100f;
-            _camera.pixelRect = new Rect(0f, 0f, 800f, 600f);
 
             BattleSimulation simulation = new BattleSimulation(2, 1, randomSeed: 0);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default,
@@ -62,7 +64,7 @@ namespace RaggedBanner.Combat.Tests
             _uiCamera.transform.position = new Vector3(0f, 0f, -100f);
             _uiCamera.orthographic = true;
             _uiCamera.cullingMask = 0;
-            _uiCamera.pixelRect = _camera.pixelRect;
+            _uiCamera.targetTexture = _targetTexture;
             _canvas.renderMode = RenderMode.ScreenSpaceCamera;
             _canvas.worldCamera = _uiCamera;
             _canvas.planeDistance = 1f;
@@ -101,6 +103,12 @@ namespace RaggedBanner.Combat.Tests
             }
 
             _objects.Clear();
+
+            if (_targetTexture != null)
+            {
+                Object.DestroyImmediate(_targetTexture);
+                _targetTexture = null;
+            }
         }
 
         [Test]
