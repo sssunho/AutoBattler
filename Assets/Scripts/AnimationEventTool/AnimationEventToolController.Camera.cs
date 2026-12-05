@@ -64,7 +64,7 @@ namespace RaggedBanner.AnimationTools
         void AdjustCameraView(Vector2 rotation, float scroll)
         {
             _viewYaw = Mathf.Repeat(_viewYaw + rotation.x * 0.35f, 360f);
-            _viewPitch = Mathf.Clamp(_viewPitch - rotation.y * 0.35f, 15f, 80f);
+            _viewPitch = Mathf.Clamp(_viewPitch + rotation.y * 0.35f, 15f, 80f);
             _viewDistance = Mathf.Clamp(_viewDistance * Mathf.Exp(Mathf.Clamp(scroll, -20f, 20f) * 0.1f), 1.5f, 10f);
             ApplyCameraView();
         }

@@ -178,6 +178,11 @@ namespace RaggedBanner.Combat.Unity
                     return false;
                 }
 
+                if (map.IsBlocked(coordinate))
+                {
+                    continue;
+                }
+
                 if (!_filledCells.Add(coordinate))
                 {
                     continue;
@@ -261,6 +266,11 @@ namespace RaggedBanner.Combat.Unity
                 if (!map.IsValid(edge.Coordinate) || (uint)edge.Direction >= 6)
                 {
                     return false;
+                }
+
+                if (map.IsBlocked(edge.Coordinate))
+                {
+                    continue;
                 }
 
                 HexCoordinate neighbor = edge.Coordinate.GetNeighbor(edge.Direction);

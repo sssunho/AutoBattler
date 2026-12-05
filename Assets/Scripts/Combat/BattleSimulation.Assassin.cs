@@ -66,7 +66,7 @@ namespace RaggedBanner.Combat
             long distance = GetHexDistance(actor.Coordinate, target.Coordinate);
             HexCoordinate landing = target.Coordinate.GetNeighbor((HexDirection)(((int)target.Facing + 3) % 6));
 
-            if (!actor.Skills.IsInRange(SkillType.AssassinLeap, distance) || !_board.IsValid(landing) || _board.IsOccupied(landing)
+            if (!actor.Skills.IsInRange(SkillType.AssassinLeap, distance) || !_board.IsPassable(landing) || _board.IsOccupied(landing)
                 || !_targeting.HasSkillLineOfSight(actor, SkillType.AssassinLeap, actor.Coordinate, target.Coordinate)
                 || !actor.Skills.IsInRange(SkillType.BasicAttack, landing.DistanceTo(target.Coordinate))
                 || !_targeting.HasSkillLineOfSight(actor, SkillType.BasicAttack, landing, target.Coordinate))

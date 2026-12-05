@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using RaggedBanner.BattleMaps;
+using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
 using RaggedBanner.Mercenaries;
 using RaggedBanner.MercenaryData;
@@ -37,7 +39,7 @@ namespace RaggedBanner.Combat.Unity
         MercenaryDataList _classData;
 
         [SerializeField]
-        BattleClassViewPrefab[] _classPrefabs = Array.Empty<BattleClassViewPrefab>();
+        ClassViewCatalog _classViews;
 
         [SerializeField]
         int _randomSeed = 12345;
@@ -62,11 +64,12 @@ namespace RaggedBanner.Combat.Unity
 
         BattleMapSceneSession _session;
         BattleMapDefinition _requestedDefinition;
+        readonly List<HexCoordinate> _requestedBlockedCells = new List<HexCoordinate>();
         MercenaryClass[] _requestedParty;
         BattlePartySpecialization[] _requestedPartySpecializations;
         BattleEquipmentLoadout[] _requestedEquipment;
         MercenaryDataList _requestedClassData;
-        BattleClassViewPrefab[] _requestedPrefabs;
+        ClassViewCatalog _requestedClassViews;
         string _requestedScenePath;
         int _requestedSeed;
         BattleRunner _boundRunner;
@@ -136,7 +139,7 @@ namespace RaggedBanner.Combat.Unity
 
             if (!ValidateHost(out error)
                 || !BattleMapPreparation.TryValidateConfiguration(_mapDefinition, _party, _classData,
-                    _classPrefabs, _runner.MaxPlayerUnits, out error, _partySpecializations)
+                    _classViews, _runner.MaxPlayerUnits, out error, _partySpecializations)
                 || !BattlePartyEquipment.TryCapture(_party.Length, _partyEquipment, out _requestedEquipment, out error)
                 || !BattleMapPreparation.TryValidateEquipment(_party, _classData, _requestedEquipment, out error))
             {
@@ -152,7 +155,7 @@ namespace RaggedBanner.Combat.Unity
             _requestedPartySpecializations = _partySpecializations != null
                 ? (BattlePartySpecialization[])_partySpecializations.Clone() : Array.Empty<BattlePartySpecialization>();
             _requestedClassData = _classData;
-            _requestedPrefabs = (BattleClassViewPrefab[])_classPrefabs.Clone();
+            _requestedClassViews = _classViews;
             _requestedSeed = _randomSeed;
             _session = new BattleMapSceneSession(gameObject.scene);
             _session.Ready += OnMapReady;
@@ -226,7 +229,7 @@ namespace RaggedBanner.Combat.Unity
                 }
 
                 if (!BattleMapPreparation.TryPrepare(_requestedDefinition, _requestedParty,
-                    _requestedClassData, _requestedPrefabs,
+                    _requestedClassData, _requestedClassViews,
                     mapView.Width, mapView.Height, _boundRunner.MaxPlayerUnits,
                     out BattleSpawnInput[] inputs, out int skippedCount, out string error, _requestedPartySpecializations,
                     _requestedEquipment))
@@ -235,7 +238,10 @@ namespace RaggedBanner.Combat.Unity
                     return;
                 }
 
-                if (!_boundRunner.TryInitializeBattle(mapView, inputs, _requestedSeed, out error))
+                _requestedDefinition.CopyBlockedCoordinates(_requestedBlockedCells);
+                mapView.SetBlockedCells(_requestedBlockedCells, false);
+
+                if (!_boundRunner.TryInitializeBattle(mapView, inputs, _requestedSeed, out error, _requestedBlockedCells))
                 {
                     if (_phase == BattleStartPhase.Loading)
                     {
@@ -272,7 +278,8 @@ namespace RaggedBanner.Combat.Unity
                     return;
                 }
 
-                _snapshot = new BattleRestartSnapshot(mapView, inputs, _boundRunner.Rules, _requestedSeed, skippedCount);
+                _snapshot = new BattleRestartSnapshot(mapView, inputs, _boundRunner.Rules, _requestedSeed, skippedCount,
+                    _requestedBlockedCells);
                 _skippedPlayerCount = skippedCount;
                 ActivateMapCamera(mapCamera);
                 _phase = BattleStartPhase.Running;
@@ -400,7 +407,8 @@ namespace RaggedBanner.Combat.Unity
             }
 
             return _snapshot.TryValidateMap(out error)
-                && _boundRunner.ValidateRestartInputs(_snapshot.MapView, _snapshot.Inputs, _snapshot.Rules, out error);
+                && _boundRunner.ValidateRestartInputs(_snapshot.MapView, _snapshot.Inputs, _snapshot.Rules, out error,
+                    _snapshot.BlockedCells);
         }
 
         void CompleteRestart()
@@ -421,7 +429,7 @@ namespace RaggedBanner.Combat.Unity
                 }
 
                 if (!_boundRunner.TryInitializeBattle(_snapshot.MapView, _snapshot.Inputs,
-                    _snapshot.Rules, _snapshot.Seed, out error))
+                    _snapshot.Rules, _snapshot.Seed, out error, _snapshot.BlockedCells))
                 {
                     if (_phase == BattleStartPhase.Restarting)
                     {

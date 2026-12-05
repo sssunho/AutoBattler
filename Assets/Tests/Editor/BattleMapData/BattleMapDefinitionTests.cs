@@ -156,5 +156,37 @@ namespace RaggedBanner.BattleMaps.Tests
         {
             return new BattleMapStartPoint(new HexCoordinate(q, r), order, HexDirection.East);
         }
+
+        [Test]
+        public void BlockedCellsMustBeInsideTheMapAndUnique()
+        {
+            Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, Array.Empty<BattleMapUnitPlacement>(),
+                Array.Empty<BattleMapStartPoint>(), new[] { new BattleMapBlockedCell(new HexCoordinate(1, 1)) },
+                out string error), Is.True, error);
+            Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, Array.Empty<BattleMapUnitPlacement>(),
+                Array.Empty<BattleMapStartPoint>(), new[] { new BattleMapBlockedCell(new HexCoordinate(2, 0)) },
+                out _), Is.False);
+            Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, Array.Empty<BattleMapUnitPlacement>(),
+                Array.Empty<BattleMapStartPoint>(), new[]
+                {
+                    new BattleMapBlockedCell(new HexCoordinate(0, 0)), new BattleMapBlockedCell(new HexCoordinate(0, 0))
+                }, out _), Is.False);
+            Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, Array.Empty<BattleMapUnitPlacement>(),
+                Array.Empty<BattleMapStartPoint>(), new BattleMapBlockedCell[] { null }, out _), Is.False);
+        }
+
+        [Test]
+        public void PlacementsOnBlockedCellsAreRejected()
+        {
+            BattleMapBlockedCell[] blocked = { new BattleMapBlockedCell(new HexCoordinate(0, 0)) };
+            BattleMapUnitPlacement unit = new BattleMapUnitPlacement(new HexCoordinate(0, 0),
+                MercenaryClass.Warrior, BattleTeam.Enemy, HexDirection.East);
+            BattleMapStartPoint start = new BattleMapStartPoint(new HexCoordinate(0, 0), 0, HexDirection.East);
+
+            Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, new[] { unit },
+                Array.Empty<BattleMapStartPoint>(), blocked, out _), Is.False);
+            Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, Array.Empty<BattleMapUnitPlacement>(),
+                new[] { start }, blocked, out _), Is.False);
+        }
     }
 }

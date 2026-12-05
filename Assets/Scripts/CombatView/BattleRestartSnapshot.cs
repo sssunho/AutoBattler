@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,9 +20,10 @@ namespace RaggedBanner.Combat.Unity
         internal BattleRules Rules { get; }
         internal int Seed { get; }
         internal int SkippedPlayerCount { get; }
+        internal IReadOnlyList<HexCoordinate> BlockedCells { get; }
 
         internal BattleRestartSnapshot(HexMapView mapView, BattleSpawnInput[] inputs,
-            BattleRules rules, int seed, int skippedPlayerCount)
+            BattleRules rules, int seed, int skippedPlayerCount, IReadOnlyList<HexCoordinate> blockedCells = null)
         {
             if (mapView == null || inputs == null || rules == null)
             {
@@ -33,6 +35,14 @@ namespace RaggedBanner.Combat.Unity
             Rules = rules;
             Seed = seed;
             SkippedPlayerCount = skippedPlayerCount;
+            HexCoordinate[] blocked = new HexCoordinate[blockedCells != null ? blockedCells.Count : 0];
+
+            for (int i = 0; i < blocked.Length; i++)
+            {
+                blocked[i] = blockedCells[i];
+            }
+
+            BlockedCells = Array.AsReadOnly(blocked);
             _scene = mapView.gameObject.scene;
             _width = mapView.Width;
             _height = mapView.Height;

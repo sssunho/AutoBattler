@@ -56,7 +56,7 @@ namespace RaggedBanner.Combat
                 {
                     HexCoordinate neighbor = current.GetNeighbor((HexDirection)direction);
 
-                    if (!board.IsValid(neighbor)
+                    if (!board.IsPassable(neighbor)
                         || GetDistance(neighbor, targetPosition) != currentDistance - 1
                         || neighbor != targetPosition && board.IsOccupied(neighbor))
                     {
@@ -103,7 +103,7 @@ namespace RaggedBanner.Combat
             {
                 HexCoordinate next = path[i];
 
-                if (!board.IsValid(next) || board.IsOccupied(next)
+                if (!board.IsPassable(next) || board.IsOccupied(next)
                     || GetDistance(current, next) != 1
                     || GetDistance(next, anchor) != distance - i - 1)
                 {

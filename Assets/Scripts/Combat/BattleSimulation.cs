@@ -56,7 +56,8 @@ namespace RaggedBanner.Combat
         public bool IsMovementPaused => _movement.IsPaused;
         public bool IsWaitingForMovementCompletion => _movement.WaitingForCompletion;
 
-        public BattleSimulation(int width, int height, BattleRules rules = null, int? randomSeed = null)
+        public BattleSimulation(int width, int height, BattleRules rules = null, int? randomSeed = null,
+            IReadOnlyList<HexCoordinate> blockedCells = null)
         {
             if (width <= 0)
             {
@@ -68,7 +69,7 @@ namespace RaggedBanner.Combat
                 throw new ArgumentOutOfRangeException(nameof(height));
             }
 
-            _board = new BattleBoard(width, height);
+            _board = new BattleBoard(width, height, blockedCells);
             _targeting = new BattleTargeting(_board);
             Rules = rules ?? new BattleRules();
             _turnOrder = new BattleTurnOrder(randomSeed);
@@ -375,7 +376,7 @@ namespace RaggedBanner.Combat
             {
                 HexCoordinate next = path[i];
 
-                if (!_board.IsValid(next) || _board.IsOccupied(next) || current.DistanceTo(next) != 1)
+                if (!_board.IsPassable(next) || _board.IsOccupied(next) || current.DistanceTo(next) != 1)
                 {
                     return false;
                 }

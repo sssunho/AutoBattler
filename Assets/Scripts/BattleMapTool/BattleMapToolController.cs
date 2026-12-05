@@ -22,6 +22,8 @@ namespace RaggedBanner.BattleMaps.Authoring
 
         readonly List<BattleMapUnitPlacement> _units = new List<BattleMapUnitPlacement>();
         readonly List<BattleMapStartPoint> _startPoints = new List<BattleMapStartPoint>();
+        readonly List<HexCoordinate> _blockedCells = new List<HexCoordinate>();
+        readonly HashSet<HexCoordinate> _paintVisited = new HashSet<HexCoordinate>();
         readonly BattleMapToolOverlay _overlay = new BattleMapToolOverlay();
         BattleMapToolSceneSession _session;
         BattleMapDefinition _definition;
@@ -44,6 +46,14 @@ namespace RaggedBanner.BattleMaps.Authoring
         bool _pendingDocumentChange;
         float _framedOrthographicSize;
         string _zoomLabel = "Zoom 100%";
+        bool _blockPaintMode;
+        bool _isPainting;
+        bool _paintBlocks;
+        bool _paintChanged;
+        bool _paintPending;
+        int _paintSkipped;
+        Vector3 _lastPaintPoint;
+        bool _hasLastPaintPoint;
 
         float PanelWidth => Mathf.Min(370f, Screen.width * 0.46f);
         bool Ready => _session != null && !_session.IsBusy && _session.MapView != null;
@@ -89,6 +99,7 @@ namespace RaggedBanner.BattleMaps.Authoring
 
             if (!Ready || _pendingAction != null || !Application.isFocused)
             {
+                EndPaint();
                 return;
             }
 
@@ -96,10 +107,23 @@ namespace RaggedBanner.BattleMaps.Authoring
 
             if (mouse == null)
             {
+                EndPaint();
                 return;
             }
 
             Vector2 pointer = mouse.position.ReadValue();
+
+            if (_isPainting)
+            {
+                if ((_paintBlocks && !mouse.leftButton.isPressed) || (!_paintBlocks && !mouse.rightButton.isPressed))
+                {
+                    EndPaint();
+                }
+                else
+                {
+                    ContinuePaint(pointer);
+                }
+            }
 
             if (!_toolCamera.pixelRect.Contains(pointer))
             {
@@ -119,6 +143,16 @@ namespace RaggedBanner.BattleMaps.Authoring
                 float scale = 2f * _toolCamera.orthographicSize / Mathf.Max(1f, _toolCamera.pixelHeight);
                 _toolCamera.transform.position -= (_toolCamera.transform.right * delta.x
                     + _toolCamera.transform.up * delta.y) * scale;
+            }
+
+            if (_blockPaintMode)
+            {
+                if (!_isPainting && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+                {
+                    BeginPaint(pointer, mouse.leftButton.wasPressedThisFrame);
+                }
+
+                return;
             }
 
             if (mouse.leftButton.wasPressedThisFrame)
@@ -151,11 +185,16 @@ namespace RaggedBanner.BattleMaps.Authoring
             if (Ready && _frameOnLoad)
             {
                 _frameOnLoad = false;
+                ApplyBlockedCellsToMap();
                 FrameMap();
 
                 if (!ValidateDraft(out string error))
                 {
                     _message = error;
+                }
+                else if (TryGetConnectivityWarning(out string warning))
+                {
+                    _message = warning;
                 }
             }
         }
@@ -180,9 +219,12 @@ namespace RaggedBanner.BattleMaps.Authoring
             _assetName = definition != null ? definition.name : Path.GetFileNameWithoutExtension(path) + "_BattleMap";
             _units.Clear();
             _startPoints.Clear();
+            _blockedCells.Clear();
 
             if (definition != null)
             {
+                definition.CopyBlockedCoordinates(_blockedCells);
+
                 if (definition.Units != null)
                 {
                     for (int i = 0; i < definition.Units.Count; i++)
@@ -341,7 +383,7 @@ namespace RaggedBanner.BattleMaps.Authoring
             }
 
             if (!BattleMapDefinition.ValidatePlacements(_session.MapView.Width, _session.MapView.Height,
-                units, points, out string error))
+                units, points, CreateBlockedEntries(), out string error))
             {
                 _message = error;
                 return false;
@@ -406,7 +448,323 @@ namespace RaggedBanner.BattleMaps.Authoring
             }
 
             return BattleMapDefinition.ValidatePlacements(_session.MapView.Width, _session.MapView.Height,
-                _units, _startPoints, out error);
+                _units, _startPoints, CreateBlockedEntries(), out error);
+        }
+
+        List<BattleMapBlockedCell> CreateBlockedEntries()
+        {
+            List<BattleMapBlockedCell> entries = new List<BattleMapBlockedCell>(_blockedCells.Count);
+
+            for (int i = 0; i < _blockedCells.Count; i++)
+            {
+                entries.Add(new BattleMapBlockedCell(_blockedCells[i]));
+            }
+
+            return entries;
+        }
+
+        void ApplyBlockedCellsToMap()
+        {
+            if (Ready)
+            {
+                _session.MapView.SetBlockedCells(_blockedCells, true);
+            }
+        }
+
+        void ToggleBlocked(HexCoordinate coordinate)
+        {
+            if (!Ready || _pendingAction != null || !_session.MapView.IsValid(coordinate))
+            {
+                return;
+            }
+
+            if (_blockedCells.Remove(coordinate))
+            {
+                _message = "Hex " + coordinate + " allows entry. Save to update the asset.";
+            }
+            else
+            {
+                for (int i = 0; i < _units.Count; i++)
+                {
+                    if (_units[i] != null && _units[i].Coordinate == coordinate)
+                    {
+                        _message = "Remove the enemy unit on this hex before blocking it.";
+                        return;
+                    }
+                }
+
+                for (int i = 0; i < _startPoints.Count; i++)
+                {
+                    if (_startPoints[i] != null && _startPoints[i].Coordinate == coordinate)
+                    {
+                        _message = "Remove the player start on this hex before blocking it.";
+                        return;
+                    }
+                }
+
+                _blockedCells.Add(coordinate);
+                _message = "Hex " + coordinate + " is blocked. Save to update the asset.";
+            }
+
+            _dirty = true;
+            ApplyBlockedCellsToMap();
+
+            if (TryGetConnectivityWarning(out string warning))
+            {
+                _message = warning;
+            }
+        }
+
+        void SetBlockPaintMode(bool enabled)
+        {
+            EndPaint();
+            ClearSelection();
+            _blockPaintMode = enabled;
+            _message = enabled
+                ? "Block paint: left-drag blocks hexes, right-drag allows entry."
+                : "Placement: left-click a hex to place or edit.";
+        }
+
+        bool TryGetPointerPoint(Vector2 pointer, out Vector3 point)
+        {
+            HexMapView map = _session.MapView;
+            Plane plane = new Plane(map.transform.up, map.transform.position);
+            Ray ray = _toolCamera.ScreenPointToRay(pointer);
+
+            if (plane.Raycast(ray, out float distance))
+            {
+                point = ray.GetPoint(distance);
+                return true;
+            }
+
+            point = default;
+            return false;
+        }
+
+        void BeginPaint(Vector2 pointer, bool block)
+        {
+            if (!Ready || !TryGetPointerPoint(pointer, out Vector3 point))
+            {
+                return;
+            }
+
+            _clearFocus = true;
+            _isPainting = true;
+            _paintBlocks = block;
+            _paintChanged = false;
+            _paintPending = false;
+            _paintSkipped = 0;
+            _lastPaintPoint = point;
+            _hasLastPaintPoint = true;
+            _paintVisited.Clear();
+            PaintAt(point);
+            FlushPaint();
+        }
+
+        void ContinuePaint(Vector2 pointer)
+        {
+            if (!Ready || !_toolCamera.pixelRect.Contains(pointer) || !TryGetPointerPoint(pointer, out Vector3 point))
+            {
+                _hasLastPaintPoint = false;
+                return;
+            }
+
+            if (!_hasLastPaintPoint)
+            {
+                _lastPaintPoint = point;
+                _hasLastPaintPoint = true;
+            }
+
+            HexMapView map = _session.MapView;
+            Vector3 scale = map.transform.lossyScale;
+            float step = map.HexSize * 0.5f * Mathf.Max(0.0001f, Mathf.Min(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
+            float length = Vector3.Distance(_lastPaintPoint, point);
+            int samples = Mathf.Clamp(Mathf.CeilToInt(length / step), 1, 4096);
+
+            for (int i = 1; i <= samples; i++)
+            {
+                PaintAt(Vector3.Lerp(_lastPaintPoint, point, (float)i / samples));
+            }
+
+            _lastPaintPoint = point;
+            FlushPaint();
+        }
+
+        void PaintAt(Vector3 point)
+        {
+            HexMapView map = _session.MapView;
+            HexCoordinate coordinate = map.WorldToAxial(point);
+
+            if (!map.IsValid(coordinate) || !_paintVisited.Add(coordinate))
+            {
+                return;
+            }
+
+            bool blocked = _blockedCells.Contains(coordinate);
+
+            if (blocked == _paintBlocks)
+            {
+                return;
+            }
+
+            if (!_paintBlocks)
+            {
+                _blockedCells.Remove(coordinate);
+                _paintChanged = true;
+                _paintPending = true;
+                return;
+            }
+
+            if (HasPlacement(coordinate))
+            {
+                _paintSkipped++;
+                return;
+            }
+
+            _blockedCells.Add(coordinate);
+            _paintChanged = true;
+            _paintPending = true;
+        }
+
+        void FlushPaint()
+        {
+            if (!_paintPending)
+            {
+                return;
+            }
+
+            _paintPending = false;
+            _dirty = true;
+            ApplyBlockedCellsToMap();
+        }
+
+        void EndPaint()
+        {
+            if (!_isPainting)
+            {
+                return;
+            }
+
+            _isPainting = false;
+            _paintVisited.Clear();
+
+            if (!_paintChanged && _paintSkipped == 0)
+            {
+                return;
+            }
+
+            _message = (_paintChanged ? (_paintBlocks ? "Blocked hexes painted. " : "Blocked hexes cleared. ") : "")
+                + (_paintSkipped > 0 ? "Skipped " + _paintSkipped + " hex(es) with a unit or start point. " : "")
+                + (_dirty ? "Save to update the asset." : "");
+
+            if (TryGetConnectivityWarning(out string warning))
+            {
+                _message += "\n" + warning;
+            }
+        }
+
+        bool HasPlacement(HexCoordinate coordinate)
+        {
+            for (int i = 0; i < _units.Count; i++)
+            {
+                if (_units[i] != null && _units[i].Coordinate == coordinate)
+                {
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < _startPoints.Count; i++)
+            {
+                if (_startPoints[i] != null && _startPoints[i].Coordinate == coordinate)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void RemoveBlocked(HexCoordinate coordinate)
+        {
+            if (_session == null || _session.IsBusy || _pendingAction != null || !_blockedCells.Remove(coordinate))
+            {
+                return;
+            }
+
+            _dirty = true;
+            ApplyBlockedCellsToMap();
+            _message = "Blocked hex " + coordinate + " removed from the draft. Save to update the asset.";
+
+            if (TryGetConnectivityWarning(out string warning))
+            {
+                _message = warning;
+            }
+        }
+
+        bool TryGetConnectivityWarning(out string warning)
+        {
+            warning = null;
+
+            if (!Ready)
+            {
+                return false;
+            }
+
+            HexMapView map = _session.MapView;
+            HashSet<HexCoordinate> blocked = new HashSet<HexCoordinate>(_blockedCells);
+            List<HexCoordinate> targets = new List<HexCoordinate>();
+
+            for (int i = 0; i < _startPoints.Count; i++)
+            {
+                if (_startPoints[i] != null && map.IsValid(_startPoints[i].Coordinate))
+                {
+                    targets.Add(_startPoints[i].Coordinate);
+                }
+            }
+
+            for (int i = 0; i < _units.Count; i++)
+            {
+                if (_units[i] != null && map.IsValid(_units[i].Coordinate))
+                {
+                    targets.Add(_units[i].Coordinate);
+                }
+            }
+
+            if (targets.Count < 2 || blocked.Contains(targets[0]))
+            {
+                return false;
+            }
+
+            HashSet<HexCoordinate> visited = new HashSet<HexCoordinate> { targets[0] };
+            Queue<HexCoordinate> frontier = new Queue<HexCoordinate>();
+            frontier.Enqueue(targets[0]);
+
+            while (frontier.Count > 0)
+            {
+                HexCoordinate current = frontier.Dequeue();
+
+                for (int direction = 0; direction < 6; direction++)
+                {
+                    HexCoordinate neighbor = current.GetNeighbor((HexDirection)direction);
+
+                    if (map.IsValid(neighbor) && !blocked.Contains(neighbor) && visited.Add(neighbor))
+                    {
+                        frontier.Enqueue(neighbor);
+                    }
+                }
+            }
+
+            for (int i = 1; i < targets.Count; i++)
+            {
+                if (!visited.Contains(targets[i]))
+                {
+                    warning = "Warning: blocked hexes separate " + targets[0] + " from " + targets[i]
+                        + ". Units may never reach each other. Saving is still allowed.";
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         bool Save(bool newCopy)
@@ -423,7 +781,7 @@ namespace RaggedBanner.BattleMaps.Authoring
             }
 
             if (!BattleMapToolAssetStore.TrySave(newCopy ? null : _definition, _assetSnapshot, _assetName,
-                _scenePath, _units, _startPoints, out BattleMapDefinition saved, out error))
+                _scenePath, _units, _startPoints, _blockedCells, out BattleMapDefinition saved, out error))
             {
                 _message = error;
                 return false;
@@ -433,6 +791,12 @@ namespace RaggedBanner.BattleMaps.Authoring
             _assetSnapshot = EditorJsonUtility.ToJson(saved);
             _dirty = false;
             _message = "Saved: " + AssetDatabase.GetAssetPath(saved);
+
+            if (TryGetConnectivityWarning(out string warning))
+            {
+                _message += "\n" + warning;
+            }
+
             RefreshCatalogs();
             return true;
         }

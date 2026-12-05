@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.BattleMaps;
@@ -16,6 +17,8 @@ namespace RaggedBanner.Combat.Tests
     {
         Scene _scene;
 
+        readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
+
         [SetUp]
         public void SetUp()
         {
@@ -26,6 +29,16 @@ namespace RaggedBanner.Combat.Tests
         public void TearDown()
         {
             BattleStartupCancellationProbe.Target = null;
+
+            for (int i = _assets.Count - 1; i >= 0; i--)
+            {
+                if (_assets[i] != null)
+                {
+                    Object.DestroyImmediate(_assets[i]);
+                }
+            }
+
+            _assets.Clear();
 
             if (_scene.IsValid())
             {
@@ -150,24 +163,17 @@ namespace RaggedBanner.Combat.Tests
                 "Assets/GameData/BattleMaps/Mine_BattleMap.asset");
             MercenaryDataList classData = AssetDatabase.LoadAssetAtPath<MercenaryDataList>(
                 "Assets/GameData/Mercenaries/MercenaryDataList.asset");
+            ClassViewCatalog classViews = AssetDatabase.LoadAssetAtPath<ClassViewCatalog>(
+                "Assets/GameData/Mercenaries/ClassViewCatalog.asset");
             Assert.That(definition, Is.Not.Null);
             Assert.That(classData, Is.Not.Null);
-            BattleClassViewPrefab[] prefabs = new BattleClassViewPrefab[3];
-
-            for (int i = 0; i < prefabs.Length; i++)
-            {
-                MercenaryClass unitClass = (MercenaryClass)i;
-                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Prefabs/Combat/" + unitClass + ".prefab");
-                Assert.That(prefab, Is.Not.Null, unitClass.ToString());
-                prefabs[i] = new BattleClassViewPrefab(unitClass, prefab.GetComponent<HexCharacterView>());
-            }
+            Assert.That(classViews, Is.Not.Null);
 
             HexMapView map = CreateObject("Map").AddComponent<HexMapView>();
             SetField(map, "_width", 28);
             SetField(map, "_height", 28);
             MercenaryClass[] party = { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer, MercenaryClass.Warrior };
-            Assert.That(BattleMapPreparation.TryPrepare(definition, party, classData, prefabs, 28, 28, 4,
+            Assert.That(BattleMapPreparation.TryPrepare(definition, party, classData, classViews, 28, 28, 4,
                 out BattleSpawnInput[] inputs, out int skipped, out string error), Is.True, error);
             Assert.That(skipped, Is.EqualTo(Mathf.Max(0, party.Length - definition.StartPoints.Count)));
             BattleRunner runner = CreateObject("Runner").AddComponent<BattleRunner>();
@@ -231,12 +237,8 @@ namespace RaggedBanner.Combat.Tests
             SetField(controller, "_requestedScenePath", definition.ScenePath);
             SetField(controller, "_requestedParty", new[] { MercenaryClass.Warrior });
             SetField(controller, "_requestedClassData", classData);
-            SetField(controller, "_requestedPrefabs", new[]
-            {
-                new BattleClassViewPrefab(MercenaryClass.Warrior, prefab),
-                new BattleClassViewPrefab(MercenaryClass.Rogue, prefab),
-                new BattleClassViewPrefab(MercenaryClass.Archer, prefab)
-            });
+            SetField(controller, "_requestedClassViews",
+                ClassViewCatalogTestAssets.Create(asset => _assets.Add(asset), prefab, prefab, prefab));
             BattleStartupCancellationProbe.Target = controller;
 
             try
@@ -387,12 +389,8 @@ namespace RaggedBanner.Combat.Tests
             SetField(controller, "_requestedScenePath", definition.ScenePath);
             SetField(controller, "_requestedParty", new[] { MercenaryClass.Warrior });
             SetField(controller, "_requestedClassData", classData);
-            SetField(controller, "_requestedPrefabs", new[]
-            {
-                new BattleClassViewPrefab(MercenaryClass.Warrior, prefab),
-                new BattleClassViewPrefab(MercenaryClass.Rogue, prefab),
-                new BattleClassViewPrefab(MercenaryClass.Archer, prefab)
-            });
+            SetField(controller, "_requestedClassViews",
+                ClassViewCatalogTestAssets.Create(asset => _assets.Add(asset), prefab, prefab, prefab));
             return controller;
         }
 

@@ -111,6 +111,12 @@ namespace RaggedBanner.Combat
                 return false;
             }
 
+            if (!_board.IsPassable(coordinate))
+            {
+                error = "The environment coordinate is a blocked cell.";
+                return false;
+            }
+
             return true;
         }
 

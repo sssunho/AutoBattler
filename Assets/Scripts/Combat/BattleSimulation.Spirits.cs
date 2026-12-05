@@ -10,7 +10,7 @@ namespace RaggedBanner.Combat
 
         void ApplySpiritAt(HexCoordinate coordinate)
         {
-            if (!_board.IsValid(coordinate))
+            if (!_board.IsPassable(coordinate))
             {
                 return;
             }

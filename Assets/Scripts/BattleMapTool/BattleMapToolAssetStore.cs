@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using RaggedBanner.HexGrid;
 using UnityEditor;
 using UnityEngine;
 
@@ -23,7 +24,8 @@ namespace RaggedBanner.BattleMaps.Authoring
 
         internal static bool TrySave(BattleMapDefinition current, string expectedSnapshot, string newName,
             string scenePath, IReadOnlyList<BattleMapUnitPlacement> units,
-            IReadOnlyList<BattleMapStartPoint> startPoints, out BattleMapDefinition saved, out string error)
+            IReadOnlyList<BattleMapStartPoint> startPoints, IReadOnlyList<HexCoordinate> blockedCells,
+            out BattleMapDefinition saved, out string error)
         {
             saved = current;
             error = null;
@@ -97,6 +99,16 @@ namespace RaggedBanner.BattleMaps.Authoring
                     item.FindPropertyRelative("_r").intValue = point.Coordinate.R;
                     item.FindPropertyRelative("_order").intValue = point.Order;
                     item.FindPropertyRelative("_facing").intValue = (int)point.Facing;
+                }
+
+                SerializedProperty blockedArray = data.FindProperty("_blockedCells");
+                blockedArray.arraySize = blockedCells.Count;
+
+                for (int i = 0; i < blockedCells.Count; i++)
+                {
+                    SerializedProperty item = blockedArray.GetArrayElementAtIndex(i);
+                    item.FindPropertyRelative("_q").intValue = blockedCells[i].Q;
+                    item.FindPropertyRelative("_r").intValue = blockedCells[i].R;
                 }
 
                 data.ApplyModifiedPropertiesWithoutUndo();

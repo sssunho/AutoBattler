@@ -8,7 +8,7 @@ namespace RaggedBanner.Combat
         {
             if (!_board.TryGetUnit(request.UnitId, out HexCharacter unit) || unit.Health <= 0
                 || unit.Coordinate != request.From || request.From.DistanceTo(request.To) != 1
-                || !_board.IsValid(request.To) || _board.IsOccupied(request.To))
+                || !_board.IsPassable(request.To) || _board.IsOccupied(request.To))
             {
                 return BattleMovementPermission.Rejected;
             }

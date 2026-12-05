@@ -18,7 +18,7 @@ namespace RaggedBanner.Combat.Tests
         BattleMapDefinition _map;
         MercenaryDataList _classData;
         ClassDefinition _archer;
-        BattleClassViewPrefab[] _prefabs;
+        ClassViewCatalog _classViews;
 
         [SetUp]
         public void SetUp()
@@ -35,7 +35,7 @@ namespace RaggedBanner.Combat.Tests
                 new BattleMapStartPoint(new HexCoordinate(1, 0), 2, HexDirection.East)
             });
             _classData = CreateAsset<MercenaryDataList>();
-            _prefabs = new BattleClassViewPrefab[3];
+            HexCharacterView[] views = new HexCharacterView[3];
             SerializedObject serialized = new SerializedObject(_classData);
             SerializedProperty entries = serialized.FindProperty("_classes").FindPropertyRelative("_entries");
             entries.arraySize = 3;
@@ -58,13 +58,14 @@ namespace RaggedBanner.Combat.Tests
 
                 GameObject prefab = new GameObject("Class " + i);
                 _objects.Add(prefab);
-                _prefabs[i] = new BattleClassViewPrefab((MercenaryClass)i, prefab.AddComponent<HexCharacterView>());
+                views[i] = prefab.AddComponent<HexCharacterView>();
                 SerializedProperty entry = entries.GetArrayElementAtIndex(i);
                 entry.FindPropertyRelative("_key").intValue = i;
                 entry.FindPropertyRelative("_value").objectReferenceValue = definition;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            _classViews = ClassViewCatalogTestAssets.Create(asset => _objects.Add(asset), views);
             BattleSkillTestAssets.SetCatalog(_classData, asset => _objects.Add(asset));
         }
 
@@ -106,7 +107,7 @@ namespace RaggedBanner.Combat.Tests
         public void ExistingPreparationCallsDefaultEveryParticipantToNoSpecialization()
         {
             Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { MercenaryClass.Archer }, _classData,
-                _prefabs, 4, 4, 4, out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
+                _classViews, 4, 4, 4, out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
 
             for (int i = 0; i < inputs.Length; i++)
             {
@@ -144,7 +145,7 @@ namespace RaggedBanner.Combat.Tests
         {
             MercenaryClass[] party = { unitClass };
             BattlePartySpecialization[] choices = { new BattlePartySpecialization(index, specialization) };
-            Assert.That(BattleMapPreparation.TryValidateConfiguration(_map, party, _classData, _prefabs,
+            Assert.That(BattleMapPreparation.TryValidateConfiguration(_map, party, _classData, _classViews,
                 4, out string error, choices), Is.False);
             Assert.That(error, Is.Not.Empty);
             Assert.That(Prepare(party, choices, out BattleSpawnInput[] inputs, out int skipped, out error), Is.False);
@@ -222,7 +223,7 @@ namespace RaggedBanner.Combat.Tests
         bool Prepare(IReadOnlyList<MercenaryClass> party, IReadOnlyList<BattlePartySpecialization> specializations,
             out BattleSpawnInput[] inputs, out int skipped, out string error)
         {
-            return BattleMapPreparation.TryPrepare(_map, party, _classData, _prefabs, 4, 4, 4,
+            return BattleMapPreparation.TryPrepare(_map, party, _classData, _classViews, 4, 4, 4,
                 out inputs, out skipped, out error, specializations);
         }
 

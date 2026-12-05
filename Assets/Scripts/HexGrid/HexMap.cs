@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RaggedBanner.HexGrid
 {
@@ -19,6 +20,11 @@ namespace RaggedBanner.HexGrid
         }
 
         public HexMap(int width, int height)
+            : this(width, height, null)
+        {
+        }
+
+        public HexMap(int width, int height, IReadOnlyList<HexCoordinate> blockedCells)
         {
             if (width < 0)
             {
@@ -38,6 +44,23 @@ namespace RaggedBanner.HexGrid
             {
                 _cells[index] = new HexCell();
             }
+
+            if (blockedCells == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < blockedCells.Count; i++)
+            {
+                HexCoordinate coordinate = blockedCells[i];
+
+                if (!IsValid(coordinate))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(blockedCells), coordinate, null);
+                }
+
+                _cells[GetIndex(coordinate)].IsBlocked = true;
+            }
         }
 
         public bool IsValid(HexCoordinate coordinate)
@@ -46,6 +69,11 @@ namespace RaggedBanner.HexGrid
                 && coordinate.Q < Width
                 && coordinate.R >= 0
                 && coordinate.R < Height;
+        }
+
+        public bool IsPassable(HexCoordinate coordinate)
+        {
+            return IsValid(coordinate) && !_cells[GetIndex(coordinate)].IsBlocked;
         }
 
         public bool TryGetCell(HexCoordinate coordinate, out HexCell cell)

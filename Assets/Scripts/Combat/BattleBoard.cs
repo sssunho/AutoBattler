@@ -19,14 +19,19 @@ namespace RaggedBanner.Combat
         public uint OccupancyVersion => _occupancyVersion;
         public uint EnvironmentVersion => _environmentVersion;
 
-        public BattleBoard(int width, int height)
+        public BattleBoard(int width, int height, IReadOnlyList<HexCoordinate> blockedCells = null)
         {
-            _map = new HexMap(width, height);
+            _map = new HexMap(width, height, blockedCells);
         }
 
         public bool IsValid(HexCoordinate coordinate)
         {
             return _map.IsValid(coordinate);
+        }
+
+        public bool IsPassable(HexCoordinate coordinate)
+        {
+            return _map.IsPassable(coordinate);
         }
 
         public bool IsOccupied(HexCoordinate coordinate)
@@ -64,7 +69,8 @@ namespace RaggedBanner.Combat
 
         internal bool TrySetEnvironment(HexCoordinate coordinate, BattleEnvironmentState state)
         {
-            if (!TryGetEnvironment(coordinate, out BattleEnvironmentState current))
+            if (!TryGetEnvironment(coordinate, out BattleEnvironmentState current)
+                || (!state.IsEmpty && !_map.IsPassable(coordinate)))
             {
                 return false;
             }
@@ -117,7 +123,7 @@ namespace RaggedBanner.Combat
             unit = null;
 
             if (id <= 0 || skills == null || _units.ContainsKey(id)
-                || !_map.TryGetCell(coordinate, out HexCell cell) || cell.IsOccupied)
+                || !_map.TryGetCell(coordinate, out HexCell cell) || cell.IsOccupied || cell.IsBlocked)
             {
                 return false;
             }
@@ -149,7 +155,7 @@ namespace RaggedBanner.Combat
         {
             if (!_units.TryGetValue(id, out HexCharacter unit)
                 || !_map.TryGetCell(unit.Coordinate, out HexCell origin) || origin.OccupantUnitId != id
-                || !_map.TryGetCell(destination, out HexCell target) || target.IsOccupied)
+                || !_map.TryGetCell(destination, out HexCell target) || target.IsOccupied || target.IsBlocked)
             {
                 return false;
             }

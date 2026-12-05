@@ -13,7 +13,7 @@ namespace RaggedBanner.Combat.Unity
     internal static class BattleMapPreparation
     {
         internal static bool TryPrepare(BattleMapDefinition definition, IReadOnlyList<MercenaryClass> party,
-            MercenaryDataList classData, IReadOnlyList<BattleClassViewPrefab> prefabs,
+            MercenaryDataList classData, ClassViewCatalog classViews,
             int width, int height, int maxPlayerUnits, out BattleSpawnInput[] inputs,
             out int skippedPlayerCount, out string error, IReadOnlyList<BattlePartySpecialization> specializations = null,
             IReadOnlyList<BattleEquipmentLoadout> equipment = null)
@@ -21,7 +21,7 @@ namespace RaggedBanner.Combat.Unity
             inputs = Array.Empty<BattleSpawnInput>();
             skippedPlayerCount = 0;
 
-            if (!TryValidateConfiguration(definition, party, classData, prefabs, maxPlayerUnits, out error, specializations)
+            if (!TryValidateConfiguration(definition, party, classData, classViews, maxPlayerUnits, out error, specializations)
                 || !definition.Validate(width, height, out error)
                 || !TryValidateEquipment(party, classData, equipment, out error))
             {
@@ -50,7 +50,7 @@ namespace RaggedBanner.Combat.Unity
             {
                 BattleMapStartPoint start = starts[i];
 
-                if (!TryCreateInput(classData, prefabs, party[i], BattleTeam.Player,
+                if (!TryCreateInput(classData, classViews, party[i], BattleTeam.Player,
                     start.Coordinate, start.Facing, out prepared[i], out error, GetSpecialization(specializations, i),
                     equipment == null ? BattleEquipmentLoadout.Empty : equipment[i]))
                 {
@@ -62,7 +62,7 @@ namespace RaggedBanner.Combat.Unity
             {
                 BattleMapUnitPlacement unit = definition.Units[i];
 
-                if (!TryCreateInput(classData, prefabs, unit.UnitClass, BattleTeam.Enemy,
+                if (!TryCreateInput(classData, classViews, unit.UnitClass, BattleTeam.Enemy,
                     unit.Coordinate, unit.Facing, out prepared[playerCount + i], out error))
                 {
                     return false;
@@ -77,7 +77,7 @@ namespace RaggedBanner.Combat.Unity
 
         internal static bool TryValidateConfiguration(BattleMapDefinition definition,
             IReadOnlyList<MercenaryClass> party, MercenaryDataList classData,
-            IReadOnlyList<BattleClassViewPrefab> prefabs, int maxPlayerUnits, out string error,
+            ClassViewCatalog classViews, int maxPlayerUnits, out string error,
             IReadOnlyList<BattlePartySpecialization> specializations = null)
         {
             if (definition == null)
@@ -122,9 +122,9 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            if (prefabs == null)
+            if (classViews == null)
             {
-                error = "Class view prefab mappings are required.";
+                error = "A class view catalog is required.";
                 return false;
             }
 
@@ -179,26 +179,7 @@ namespace RaggedBanner.Combat.Unity
                 }
             }
 
-            HashSet<MercenaryClass> mappedClasses = new HashSet<MercenaryClass>();
-
-            for (int i = 0; i < prefabs.Count; i++)
-            {
-                BattleClassViewPrefab mapping = prefabs[i];
-
-                if (mapping == null || !IsValidClass(mapping.UnitClass))
-                {
-                    error = $"Class view mapping {i + 1} has an invalid class.";
-                    return false;
-                }
-
-                if (!mappedClasses.Add(mapping.UnitClass))
-                {
-                    error = $"Class {mapping.UnitClass} has more than one view prefab mapping.";
-                    return false;
-                }
-            }
-
-            if (!classData.Validate(out error))
+            if (!classViews.Validate(out error) || !classData.Validate(out error))
             {
                 return false;
             }
@@ -207,7 +188,7 @@ namespace RaggedBanner.Combat.Unity
 
             for (int i = 0; i < playerCount; i++)
             {
-                if (!TryResolveClass(classData, prefabs, party[i], out _, out _, out error))
+                if (!TryResolveClass(classData, classViews, party[i], out _, out _, out error))
                 {
                     return false;
                 }
@@ -215,7 +196,7 @@ namespace RaggedBanner.Combat.Unity
 
             for (int i = 0; i < definition.Units.Count; i++)
             {
-                if (!TryResolveClass(classData, prefabs, definition.Units[i].UnitClass,
+                if (!TryResolveClass(classData, classViews, definition.Units[i].UnitClass,
                     out _, out _, out error))
                 {
                     return false;
@@ -261,14 +242,14 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        static bool TryCreateInput(MercenaryDataList classData, IReadOnlyList<BattleClassViewPrefab> prefabs,
+        static bool TryCreateInput(MercenaryDataList classData, ClassViewCatalog classViews,
             MercenaryClass unitClass, BattleTeam team, HexCoordinate coordinate, HexDirection facing,
             out BattleSpawnInput input, out string error, MercenarySpecialization specialization = MercenarySpecialization.None,
             BattleEquipmentLoadout equipment = null)
         {
             input = null;
 
-            if (!TryResolveClass(classData, prefabs, unitClass, out ClassDefinition definition,
+            if (!TryResolveClass(classData, classViews, unitClass, out ClassDefinition definition,
                 out HexCharacterView prefab, out error))
             {
                 return false;
@@ -322,7 +303,7 @@ namespace RaggedBanner.Combat.Unity
             return MercenarySpecialization.None;
         }
 
-        static bool TryResolveClass(MercenaryDataList classData, IReadOnlyList<BattleClassViewPrefab> prefabs,
+        static bool TryResolveClass(MercenaryDataList classData, ClassViewCatalog classViews,
             MercenaryClass unitClass, out ClassDefinition definition, out HexCharacterView prefab,
             out string error)
         {
@@ -334,16 +315,7 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            for (int i = 0; i < prefabs.Count; i++)
-            {
-                if (prefabs[i].UnitClass == unitClass)
-                {
-                    prefab = prefabs[i].Prefab;
-                    break;
-                }
-            }
-
-            if (prefab == null)
+            if (!classViews.TryGetPrefab(unitClass, out prefab))
             {
                 error = $"A view prefab is required for class {unitClass}.";
                 return false;
@@ -355,7 +327,7 @@ namespace RaggedBanner.Combat.Unity
 
         static bool IsValidClass(MercenaryClass unitClass)
         {
-            return unitClass >= MercenaryClass.Warrior && unitClass <= MercenaryClass.Archer;
+            return Enum.IsDefined(typeof(MercenaryClass), unitClass);
         }
     }
 }

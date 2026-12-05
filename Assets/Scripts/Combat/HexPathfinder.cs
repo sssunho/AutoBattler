@@ -56,7 +56,7 @@ namespace RaggedBanner.Combat
                 {
                     HexCoordinate neighbor = current.Coordinate.GetNeighbor((HexDirection)direction);
 
-                    if (!board.IsValid(neighbor) || board.IsOccupied(neighbor) || _parents.ContainsKey(neighbor))
+                    if (!board.IsPassable(neighbor) || board.IsOccupied(neighbor) || _parents.ContainsKey(neighbor))
                     {
                         continue;
                     }
@@ -112,7 +112,8 @@ namespace RaggedBanner.Combat
             _scores.Clear();
 
             if (board == null || !board.IsValid(start) || !board.IsValid(destination) || maxDistance < 0
-                || (stoppingDistance == 0 && destination != start && board.IsOccupied(destination)))
+                || (stoppingDistance == 0 && destination != start
+                    && (!board.IsPassable(destination) || board.IsOccupied(destination))))
             {
                 return false;
             }
@@ -171,7 +172,7 @@ namespace RaggedBanner.Combat
                 {
                     HexCoordinate neighbor = current.GetNeighbor((HexDirection)i);
 
-                    if (!board.IsValid(neighbor) || board.IsOccupied(neighbor))
+                    if (!board.IsPassable(neighbor) || board.IsOccupied(neighbor))
                     {
                         continue;
                     }

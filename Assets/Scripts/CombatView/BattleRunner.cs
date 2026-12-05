@@ -125,7 +125,7 @@ namespace RaggedBanner.Combat.Unity
         }
 
         internal bool TryInitializeBattle(HexMapView mapView, IReadOnlyList<BattleSpawnInput> inputs,
-            int randomSeed, out string error)
+            int randomSeed, out string error, IReadOnlyList<HexCoordinate> blockedCells = null)
         {
             if (!UsesExternalInitialization || !isActiveAndEnabled || _simulation != null
                 || _isInitializing || _isReleasing)
@@ -147,11 +147,11 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            return TryInitializeBattle(mapView, inputs, rules, randomSeed, out error);
+            return TryInitializeBattle(mapView, inputs, rules, randomSeed, out error, blockedCells);
         }
 
         internal bool TryInitializeBattle(HexMapView mapView, IReadOnlyList<BattleSpawnInput> inputs,
-            BattleRules rules, int randomSeed, out string error)
+            BattleRules rules, int randomSeed, out string error, IReadOnlyList<HexCoordinate> blockedCells = null)
         {
             if (_simulation != null)
             {
@@ -159,7 +159,7 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            if (!ValidateRestartInputs(mapView, inputs, rules, out error))
+            if (!ValidateRestartInputs(mapView, inputs, rules, out error, blockedCells))
             {
                 return false;
             }
@@ -171,7 +171,8 @@ namespace RaggedBanner.Combat.Unity
 
             try
             {
-                BattleSimulation simulation = new BattleSimulation(mapView.Width, mapView.Height, rules, randomSeed);
+                BattleSimulation simulation = new BattleSimulation(mapView.Width, mapView.Height, rules, randomSeed,
+                    blockedCells);
                 _mapView = mapView;
                 _hexSize = mapView.HexSize;
                 _simulation = simulation;
@@ -240,7 +241,7 @@ namespace RaggedBanner.Combat.Unity
         }
 
         internal bool ValidateRestartInputs(HexMapView mapView, IReadOnlyList<BattleSpawnInput> inputs,
-            BattleRules rules, out string error)
+            BattleRules rules, out string error, IReadOnlyList<HexCoordinate> blockedCells = null)
         {
             if (!UsesExternalInitialization || !isActiveAndEnabled || _isInitializing || _isReleasing)
             {
@@ -260,11 +261,11 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            return ValidateSpawnInputs(mapView, inputs, rules, out error);
+            return ValidateSpawnInputs(mapView, inputs, rules, blockedCells, out error);
         }
 
         bool ValidateSpawnInputs(HexMapView mapView, IReadOnlyList<BattleSpawnInput> inputs,
-            BattleRules rules, out string error)
+            BattleRules rules, IReadOnlyList<HexCoordinate> blockedCells, out string error)
         {
             error = null;
 
@@ -305,6 +306,19 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
+            HashSet<HexCoordinate> blocked = new HashSet<HexCoordinate>();
+
+            for (int i = 0; blockedCells != null && i < blockedCells.Count; i++)
+            {
+                if (!mapView.IsValid(blockedCells[i]))
+                {
+                    error = $"Blocked cell {blockedCells[i]} is outside the battle map.";
+                    return false;
+                }
+
+                blocked.Add(blockedCells[i]);
+            }
+
             HashSet<HexCoordinate> coordinates = new HashSet<HexCoordinate>();
             int playerCount = 0;
             int enemyCount = 0;
@@ -320,6 +334,12 @@ namespace RaggedBanner.Combat.Unity
                     || (uint)input.Facing >= 6 || !mapView.IsValid(input.Coordinate))
                 {
                     error = $"Battle participant {i} has an invalid prefab, stats, specialization, team, coordinate, or facing.";
+                    return false;
+                }
+
+                if (blocked.Contains(input.Coordinate))
+                {
+                    error = $"Battle participant {i} is on a blocked cell.";
                     return false;
                 }
 
@@ -518,7 +538,7 @@ namespace RaggedBanner.Combat.Unity
             unitId = 0;
 
             if (!CanAcceptCommands() || prefab == null || _simulation.State != BattleState.Preparing
-                || !_simulation.Board.IsValid(coordinate) || _simulation.Board.IsOccupied(coordinate))
+                || !_simulation.Board.IsPassable(coordinate) || _simulation.Board.IsOccupied(coordinate))
             {
                 return false;
             }

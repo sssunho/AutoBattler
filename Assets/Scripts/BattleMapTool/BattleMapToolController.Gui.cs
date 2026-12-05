@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.IO;
+using RaggedBanner.HexGrid;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,6 +11,7 @@ namespace RaggedBanner.BattleMaps.Authoring
     {
         static readonly string[] _libraryTabs = { "Map scenes", "Saved maps" };
         static readonly string[] _placementLabels = { "Enemy unit", "Player start" };
+        static readonly string[] _modeLabels = { "Placement", "Block paint" };
         static readonly string[] _classLabels = { "Warrior", "Rogue", "Archer" };
         static readonly string[] _directionLabels = { "E", "NE", "NW", "W", "SW", "SE" };
 
@@ -20,6 +22,7 @@ namespace RaggedBanner.BattleMaps.Authoring
         bool _showLibrary = true;
         bool _showEntries;
         bool _clearFocus;
+        bool _tabHeld;
         Vector2 _panelScroll;
         Vector2 _libraryScroll;
         Vector2 _entryScroll;
@@ -64,6 +67,27 @@ namespace RaggedBanner.BattleMaps.Authoring
             {
                 GUI.FocusControl(null);
                 _clearFocus = false;
+            }
+
+            Event current = Event.current;
+
+            if (current.type == EventType.KeyUp && current.keyCode == KeyCode.Tab)
+            {
+                _tabHeld = false;
+            }
+
+            if (current.type == EventType.KeyDown && current.keyCode == KeyCode.Tab
+                && GUIUtility.keyboardControl == 0)
+            {
+                current.Use();
+                bool repeated = _tabHeld;
+                _tabHeld = true;
+
+                if (!repeated && Ready && _pendingAction == null && !_isPainting)
+                {
+                    bool nextMode = !_blockPaintMode;
+                    RequestChange(() => SetBlockPaintMode(nextMode), false);
+                }
             }
 
             if (Ready && _toolCamera != null)
@@ -152,13 +176,26 @@ namespace RaggedBanner.BattleMaps.Authoring
             GUILayout.Label(_dirty || _selectionDirty ? "Unsaved changes" : "No unsaved changes", _wrappedLabel);
             GUILayout.Space(10f);
 
-            if (_hasSelection)
+            GUI.enabled = canInteract && Ready && !_isPainting;
+            int mode = GUILayout.SelectionGrid(_blockPaintMode ? 1 : 0, _modeLabels, 2);
+            GUI.enabled = canInteract;
+
+            if (mode != (_blockPaintMode ? 1 : 0))
+            {
+                RequestChange(() => SetBlockPaintMode(mode == 1), false);
+            }
+
+            if (_blockPaintMode)
+            {
+                GUILayout.Label("Left-drag to block hexes. Right-drag to allow entry.\nTab switches modes. Middle-drag to pan. Scroll to zoom at the pointer.", _wrappedLabel);
+            }
+            else if (_hasSelection)
             {
                 DrawSelection();
             }
             else
             {
-                GUILayout.Label("Left-click a hex to place or edit.\nMiddle-drag to pan. Scroll to zoom at the pointer.", _wrappedLabel);
+                GUILayout.Label("Left-click a hex to place or edit.\nTab switches modes. Middle-drag to pan. Scroll to zoom at the pointer.", _wrappedLabel);
             }
 
             _showEntries = GUILayout.Toggle(_showEntries, "Placed entries", GUI.skin.button);
@@ -234,6 +271,14 @@ namespace RaggedBanner.BattleMaps.Authoring
         void DrawSelection()
         {
             GUILayout.Label($"Hex ({_selectedCoordinate.Q}, {_selectedCoordinate.R})", _titleLabel);
+            bool blocked = _blockedCells.Contains(_selectedCoordinate);
+
+            if (GUILayout.Button(blocked ? "Blocked: On (click to allow entry)" : "Blocked: Off (click to block entry)"))
+            {
+                HexCoordinate coordinate = _selectedCoordinate;
+                ToggleBlocked(coordinate);
+            }
+
             int kind = GUILayout.SelectionGrid(_placementKind, _placementLabels, 2);
 
             if (kind != _placementKind)
@@ -299,6 +344,15 @@ namespace RaggedBanner.BattleMaps.Authoring
             GUILayout.EndHorizontal();
         }
 
+        bool DrawEntrySelectButton(string label)
+        {
+            bool previousEnabled = GUI.enabled;
+            GUI.enabled = previousEnabled && !_blockPaintMode;
+            bool clicked = GUILayout.Button(label);
+            GUI.enabled = previousEnabled;
+            return clicked;
+        }
+
         void DrawEntries()
         {
             _entryScroll = GUILayout.BeginScrollView(_entryScroll, GUILayout.Height(145f));
@@ -308,9 +362,9 @@ namespace RaggedBanner.BattleMaps.Authoring
                 BattleMapUnitPlacement unit = _units[i];
                 GUILayout.BeginHorizontal();
 
-                if (GUILayout.Button(unit == null ? "Invalid enemy entry" : $"{unit.UnitClass} {unit.Coordinate}"))
+                if (DrawEntrySelectButton(unit == null ? "Invalid enemy entry" : $"{unit.UnitClass} {unit.Coordinate}"))
                 {
-                    if (unit != null)
+                    if (unit != null && !_blockPaintMode)
                     {
                         RequestChange(() => SelectCoordinate(unit.Coordinate), false);
                     }
@@ -341,9 +395,9 @@ namespace RaggedBanner.BattleMaps.Authoring
                 BattleMapStartPoint point = _startPoints[i];
                 GUILayout.BeginHorizontal();
 
-                if (GUILayout.Button(point == null ? "Invalid start entry" : $"Start {point.Order}: {point.Coordinate}"))
+                if (DrawEntrySelectButton(point == null ? "Invalid start entry" : $"Start {point.Order}: {point.Coordinate}"))
                 {
-                    if (point != null)
+                    if (point != null && !_blockPaintMode)
                     {
                         RequestChange(() => SelectCoordinate(point.Coordinate), false);
                     }
@@ -364,6 +418,28 @@ namespace RaggedBanner.BattleMaps.Authoring
                             _dirty = true;
                         }
                     }, false);
+                }
+
+                GUILayout.EndHorizontal();
+            }
+
+            for (int i = 0; i < _blockedCells.Count; i++)
+            {
+                HexCoordinate coordinate = _blockedCells[i];
+                GUILayout.BeginHorizontal();
+
+                if (DrawEntrySelectButton($"Blocked: {coordinate}"))
+                {
+                    if (!_blockPaintMode && _session != null && _session.MapView != null
+                        && _session.MapView.IsValid(coordinate))
+                    {
+                        RequestChange(() => SelectCoordinate(coordinate), false);
+                    }
+                }
+
+                if (GUILayout.Button("X", GUILayout.Width(25f)))
+                {
+                    RemoveBlocked(coordinate);
                 }
 
                 GUILayout.EndHorizontal();

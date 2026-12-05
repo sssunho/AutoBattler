@@ -155,7 +155,7 @@ namespace RaggedBanner.Combat
             if (request.AttackPosition.HasValue)
             {
                 HexCoordinate position = request.AttackPosition.Value;
-                return _board.IsValid(position)
+                return _board.IsPassable(position)
                     && actor.Skills.IsInRange(SkillType.BasicAttack, position.DistanceTo(target.Coordinate))
                     && _targeting.HasSkillLineOfSight(actor, SkillType.BasicAttack, position, target.Coordinate)
                     && _pathfinder.TryFindPath(_board, actor.Coordinate, position, actor.MovementRemaining, line, _skillQueryPath);

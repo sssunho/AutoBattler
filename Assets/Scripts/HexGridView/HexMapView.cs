@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,6 +8,10 @@ namespace RaggedBanner.HexGrid.Unity
     public sealed class HexMapView : MonoBehaviour
     {
         const float _halfSqrt3 = 0.8660254037844386f;
+        const float _blockedOutlineScale = 0.85f;
+        const int _verticesPerCell = 12;
+        static readonly int _baseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int _colorId = Shader.PropertyToID("_Color");
 
         static readonly Vector3[] _cornerDirections =
         {
@@ -33,9 +38,18 @@ namespace RaggedBanner.HexGrid.Unity
         [SerializeField]
         Material _lineMaterial;
 
+        [SerializeField]
+        Material _blockedLineMaterial;
+
+        [SerializeField]
+        Color _blockedLineColor = Color.red;
+
+        readonly HashSet<HexCoordinate> _blockedCells = new HashSet<HexCoordinate>();
         Mesh _gridMesh;
         MeshFilter _meshFilter;
         MeshRenderer _meshRenderer;
+        MaterialPropertyBlock _blockedProperties;
+        bool _showBlockedCells;
 
         public int Width => _width;
         public int Height => _height;
@@ -47,7 +61,7 @@ namespace RaggedBanner.HexGrid.Unity
             _meshRenderer = GetComponent<MeshRenderer>();
             _gridMesh = CreateGridMesh(_width, _height);
             _meshFilter.sharedMesh = _gridMesh;
-            _meshRenderer.sharedMaterial = _lineMaterial;
+            ApplyMaterials();
         }
 
         void OnDestroy()
@@ -82,7 +96,7 @@ namespace RaggedBanner.HexGrid.Unity
         public bool TryResize(int newWidth, int newHeight)
         {
             if (newWidth < 0 || newHeight < 0
-                || (long)newWidth * newHeight > int.MaxValue / (_cornerDirections.Length * 2)
+                || (long)newWidth * newHeight > int.MaxValue / (_verticesPerCell * 2)
                 || _hexSize <= 0f || float.IsNaN(_hexSize) || float.IsInfinity(_hexSize)
                 || _meshFilter == null)
             {
@@ -114,6 +128,33 @@ namespace RaggedBanner.HexGrid.Unity
             }
 
             return true;
+        }
+
+        public bool IsBlocked(HexCoordinate coordinate)
+        {
+            return _blockedCells.Contains(coordinate);
+        }
+
+        public void SetBlockedCells(IReadOnlyList<HexCoordinate> blockedCells, bool showBlockedCells)
+        {
+            _blockedCells.Clear();
+
+            for (int i = 0; blockedCells != null && i < blockedCells.Count; i++)
+            {
+                _blockedCells.Add(blockedCells[i]);
+            }
+
+            _showBlockedCells = showBlockedCells;
+
+            if (_gridMesh != null)
+            {
+                SetGridIndices(_gridMesh, _width, _height);
+            }
+
+            if (_meshRenderer != null)
+            {
+                ApplyMaterials();
+            }
         }
 
         public bool IsValid(HexCoordinate coordinate)
@@ -149,7 +190,12 @@ namespace RaggedBanner.HexGrid.Unity
                 {
                     for (int q = 0; q < _width; q++)
                     {
-                        DrawCell(new HexCoordinate(q, r));
+                        HexCoordinate coordinate = new HexCoordinate(q, r);
+
+                        if (!_blockedCells.Contains(coordinate))
+                        {
+                            DrawCell(coordinate);
+                        }
                     }
                 }
             }
@@ -174,12 +220,32 @@ namespace RaggedBanner.HexGrid.Unity
             }
         }
 
+        void ApplyMaterials()
+        {
+            Material blockedMaterial = _blockedLineMaterial != null ? _blockedLineMaterial : _lineMaterial;
+            _meshRenderer.sharedMaterials = new[] { _lineMaterial, blockedMaterial };
+
+            if (_blockedProperties == null)
+            {
+                _blockedProperties = new MaterialPropertyBlock();
+            }
+
+            _blockedProperties.Clear();
+
+            if (_blockedLineMaterial == null)
+            {
+                _blockedProperties.SetColor(_baseColorId, _blockedLineColor);
+                _blockedProperties.SetColor(_colorId, _blockedLineColor);
+            }
+
+            _meshRenderer.SetPropertyBlock(_blockedProperties, 1);
+        }
+
         Mesh CreateGridMesh(int width, int height)
         {
             int cellCount = checked(width * height);
-            int vertexCount = checked(cellCount * _cornerDirections.Length);
+            int vertexCount = checked(cellCount * _verticesPerCell);
             Vector3[] vertices = new Vector3[vertexCount];
-            int[] indices = new int[checked(vertexCount * 2)];
             int cellIndex = 0;
 
             for (int r = 0; r < height && width > 0; r++)
@@ -188,15 +254,13 @@ namespace RaggedBanner.HexGrid.Unity
                 {
                     Vector2 centerXZ = HexLayout.AxialToLocal(new HexCoordinate(q, r), _hexSize);
                     Vector3 center = new Vector3(centerXZ.x, 0.01f, centerXZ.y);
-                    int vertexStart = cellIndex * _cornerDirections.Length;
-                    int indexStart = vertexStart * 2;
+                    int vertexStart = cellIndex * _verticesPerCell;
 
                     for (int cornerIndex = 0; cornerIndex < _cornerDirections.Length; cornerIndex++)
                     {
-                        int nextCornerIndex = (cornerIndex + 1) % _cornerDirections.Length;
-                        vertices[vertexStart + cornerIndex] = center + _cornerDirections[cornerIndex] * _hexSize;
-                        indices[indexStart + cornerIndex * 2] = vertexStart + cornerIndex;
-                        indices[indexStart + cornerIndex * 2 + 1] = vertexStart + nextCornerIndex;
+                        Vector3 corner = _cornerDirections[cornerIndex] * _hexSize;
+                        vertices[vertexStart + cornerIndex] = center + corner;
+                        vertices[vertexStart + _cornerDirections.Length + cornerIndex] = center + corner * _blockedOutlineScale;
                     }
 
                     cellIndex++;
@@ -216,7 +280,7 @@ namespace RaggedBanner.HexGrid.Unity
                 }
 
                 mesh.vertices = vertices;
-                mesh.SetIndices(indices, MeshTopology.Lines, 0);
+                SetGridIndices(mesh, width, height);
                 mesh.RecalculateBounds();
                 return mesh;
             }
@@ -232,6 +296,59 @@ namespace RaggedBanner.HexGrid.Unity
                 }
 
                 throw;
+            }
+        }
+
+        void SetGridIndices(Mesh mesh, int width, int height)
+        {
+            int blockedCount = 0;
+
+            foreach (HexCoordinate coordinate in _blockedCells)
+            {
+                if (coordinate.Q >= 0 && coordinate.Q < width && coordinate.R >= 0 && coordinate.R < height)
+                {
+                    blockedCount++;
+                }
+            }
+
+            int cellCount = width * height;
+            int segmentIndexCount = _cornerDirections.Length * 2;
+            int[] passableIndices = new int[(cellCount - blockedCount) * segmentIndexCount];
+            int[] blockedIndices = new int[_showBlockedCells ? blockedCount * segmentIndexCount : 0];
+            int passableCursor = 0;
+            int blockedCursor = 0;
+            int cellIndex = 0;
+
+            for (int r = 0; r < height && width > 0; r++)
+            {
+                for (int q = 0; q < width; q++)
+                {
+                    int vertexStart = cellIndex * _verticesPerCell;
+                    cellIndex++;
+
+                    if (!_blockedCells.Contains(new HexCoordinate(q, r)))
+                    {
+                        AddOutline(passableIndices, ref passableCursor, vertexStart);
+                    }
+                    else if (_showBlockedCells)
+                    {
+                        AddOutline(blockedIndices, ref blockedCursor, vertexStart + _cornerDirections.Length);
+                    }
+                }
+            }
+
+            mesh.subMeshCount = 2;
+            mesh.SetIndices(passableIndices, MeshTopology.Lines, 0, false);
+            mesh.SetIndices(blockedIndices, MeshTopology.Lines, 1, false);
+        }
+
+        static void AddOutline(int[] indices, ref int cursor, int vertexStart)
+        {
+            for (int cornerIndex = 0; cornerIndex < _cornerDirections.Length; cornerIndex++)
+            {
+                int nextCornerIndex = (cornerIndex + 1) % _cornerDirections.Length;
+                indices[cursor++] = vertexStart + cornerIndex;
+                indices[cursor++] = vertexStart + nextCornerIndex;
             }
         }
     }
