@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -19,7 +19,7 @@ namespace RaggedBanner.Combat.Tests
             };
             BattleEquipmentLoadout equipment = new BattleEquipmentLoadout(items);
             items[0] = default;
-            BattleUnitStats original = new BattleUnitStats(MercenaryClass.Warrior, 10, 2, 0, physicalDefense: 1);
+            BattleUnitStats original = new BattleUnitStats(CharacterClass.Warrior, 10, 2, 0, physicalDefense: 1);
             BattleUnitStats adjusted = equipment.ApplyTo(original);
             Assert.That(original.MaxHealth, Is.EqualTo(10));
             Assert.That(adjusted.MaxHealth, Is.EqualTo(14));
@@ -48,7 +48,7 @@ namespace RaggedBanner.Combat.Tests
             BattleEquipmentItem large = new BattleEquipmentItem(EquipmentType.Armor, maxHealthBonus: int.MaxValue);
             Assert.Throws<OverflowException>(() => new BattleEquipmentLoadout(new[] { large, large }));
             Assert.Throws<OverflowException>(() => new BattleEquipmentLoadout(new[] { large })
-                .ApplyTo(new BattleUnitStats(MercenaryClass.Warrior, 10, 2, 0)));
+                .ApplyTo(new BattleUnitStats(CharacterClass.Warrior, 10, 2, 0)));
         }
 
         [TestCase(false, 5)]
@@ -115,13 +115,13 @@ namespace RaggedBanner.Combat.Tests
             SkillSet skills = new SkillSet(Skills().BasicAttack,
                 new BattleSkillDefinition(SkillType.SpiritImbuement, SkillTargetType.Self, SkillRangeSource.Own, 0, 0, 0));
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1),
-                new BattleUnitStats(MercenaryClass.Archer, 20, 2, 100, initiative: 100), HexDirection.East,
+                new BattleUnitStats(CharacterClass.Archer, 20, 2, 100, initiative: 100), HexDirection.East,
                 out HexCharacter actor, skills: skills, equipment: equipment), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(2, 1),
-                new BattleUnitStats(MercenaryClass.Warrior, 20, 2, 0), HexDirection.West,
+                new BattleUnitStats(CharacterClass.Warrior, 20, 2, 0), HexDirection.West,
                 out HexCharacter secondary, skills: Skills()), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(3, 1),
-                new BattleUnitStats(MercenaryClass.Warrior, 20, 2, 0), HexDirection.West,
+                new BattleUnitStats(CharacterClass.Warrior, 20, 2, 0), HexDirection.West,
                 out HexCharacter primary, skills: Skills()), Is.True);
             BattleTestUtility.StartTurn(battle, actor.Id);
             Assert.That(battle.TryUseSkill(new SkillUseRequest(SkillType.SpiritImbuement, actor.Id,
@@ -150,11 +150,11 @@ namespace RaggedBanner.Combat.Tests
             {
                 new Trait(TraitType.FourElementBasicAttack, new TraitSource(TraitSourceKind.Specialization, 0))
             }) : TraitCollection.Empty;
-            BattleUnitStats stats = new BattleUnitStats(MercenaryClass.Warrior, 20, 2, critical ? 100 : 0, initiative: 100);
+            BattleUnitStats stats = new BattleUnitStats(CharacterClass.Warrior, 20, 2, critical ? 100 : 0, initiative: 100);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1), equipment.ApplyTo(stats),
                 HexDirection.East, out actor, traits: traits, skills: Skills(attribute), equipment: equipment), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(2, 1),
-                new BattleUnitStats(MercenaryClass.Warrior, 100, 2, 0, physicalDefense: 1), HexDirection.West,
+                new BattleUnitStats(CharacterClass.Warrior, 100, 2, 0, physicalDefense: 1), HexDirection.West,
                 out target, skills: Skills()), Is.True);
             BattleTestUtility.StartTurn(battle, actor.Id);
             return battle;

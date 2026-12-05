@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using RaggedBanner.MercenaryData;
+using RaggedBanner.CharacterData;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Unity

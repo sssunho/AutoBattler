@@ -6,7 +6,7 @@ using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using UnityEngine;
 using UnityEngine.UI;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -159,7 +159,7 @@ namespace RaggedBanner.Combat.Tests
             SetField(runner, "_simulation", simulation);
             Dictionary<int, HexCharacterView> views = ReadField<Dictionary<int, HexCharacterView>>(runner, "_views");
             views.Clear();
-            MercenaryClass[] classes = { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer };
+            CharacterClass[] classes = { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer };
             int[] expectedHealth = { 10, 8, 8 };
             HexCharacter[] characters = new HexCharacter[classes.Length];
 

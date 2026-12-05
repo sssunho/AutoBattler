@@ -5,8 +5,8 @@ using NUnit.Framework;
 using RaggedBanner.BattleMaps;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
-using RaggedBanner.MercenaryData;
+using RaggedBanner.Characters;
+using RaggedBanner.CharacterData;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,23 +17,23 @@ namespace RaggedBanner.Combat.Tests
         readonly List<UnityEngine.Object> _objects = new List<UnityEngine.Object>();
         readonly ClassDefinition[] _classes = new ClassDefinition[3];
         BattleMapDefinition _map;
-        MercenaryDataList _classData;
+        CharacterDatabase _characterDatabase;
         readonly HexCharacterView[] _views = new HexCharacterView[3];
-        ClassViewCatalog _classViews;
+        CharacterViewCatalog _characterViews;
 
         [SetUp]
         public void SetUp()
         {
             _map = CreateAsset<BattleMapDefinition>();
-            SetField(_map, "_units", new[] { Unit(3, 3, MercenaryClass.Warrior) });
+            SetField(_map, "_units", new[] { Unit(3, 3, CharacterClass.Warrior) });
             SetField(_map, "_startPoints", new[] { Start(0, 0, 10, HexDirection.East) });
-            _classData = CreateAsset<MercenaryDataList>();
+            _characterDatabase = CreateAsset<CharacterDatabase>();
 
             for (int i = 0; i < _classes.Length; i++)
             {
                 _classes[i] = CreateAsset<ClassDefinition>();
                 SetField(_classes[i], "_basicAttack", BattleSkillTestAssets.CreateBasicAttack(asset => _objects.Add(asset)));
-                SetField(_classes[i], "_displayName", ((MercenaryClass)i).ToString());
+                SetField(_classes[i], "_displayName", ((CharacterClass)i).ToString());
                 SetNestedField(_classes[i], "_baseStats", "_maxHP", 11 + i);
                 SetNestedField(_classes[i], "_baseStats", "_movement", 2 + i);
                 SetNestedField(_classes[i], "_baseStats", "_initiative", 9 + i);
@@ -51,10 +51,10 @@ namespace RaggedBanner.Combat.Tests
                 _views[i] = viewObject.AddComponent<HexCharacterView>();
             }
 
-            _classViews = ClassViewCatalogTestAssets.Create(asset => _objects.Add(asset), _views);
+            _characterViews = CharacterViewCatalogTestAssets.Create(asset => _objects.Add(asset), _views);
 
             SetClassMappings(3);
-            BattleSkillTestAssets.SetCatalog(_classData, asset => _objects.Add(asset));
+            BattleSkillTestAssets.SetCatalog(_characterDatabase, asset => _objects.Add(asset));
         }
 
         [TearDown]
@@ -80,21 +80,21 @@ namespace RaggedBanner.Combat.Tests
             BattleMapStartPoint[] starts = { last, first, middle };
             BattleMapUnitPlacement[] enemies =
             {
-                Unit(3, 3, MercenaryClass.Archer),
-                Unit(2, 3, MercenaryClass.Warrior)
+                Unit(3, 3, CharacterClass.Archer),
+                Unit(2, 3, CharacterClass.Warrior)
             };
             SetField(_map, "_startPoints", starts);
             SetField(_map, "_units", enemies);
-            MercenaryClass[] party = { MercenaryClass.Rogue, MercenaryClass.Archer, MercenaryClass.Rogue };
+            CharacterClass[] party = { CharacterClass.Rogue, CharacterClass.Archer, CharacterClass.Rogue };
 
             Assert.That(TryPrepare(party, out BattleSpawnInput[] inputs, out int skipped, out string error),
                 Is.True, error);
 
             Assert.That(skipped, Is.Zero);
             Assert.That(inputs.Length, Is.EqualTo(5));
-            AssertInput(inputs[0], BattleTeam.Player, MercenaryClass.Rogue, first.Coordinate, first.Facing);
-            AssertInput(inputs[1], BattleTeam.Player, MercenaryClass.Archer, middle.Coordinate, middle.Facing);
-            AssertInput(inputs[2], BattleTeam.Player, MercenaryClass.Rogue, last.Coordinate, last.Facing);
+            AssertInput(inputs[0], BattleTeam.Player, CharacterClass.Rogue, first.Coordinate, first.Facing);
+            AssertInput(inputs[1], BattleTeam.Player, CharacterClass.Archer, middle.Coordinate, middle.Facing);
+            AssertInput(inputs[2], BattleTeam.Player, CharacterClass.Rogue, last.Coordinate, last.Facing);
             AssertInput(inputs[3], BattleTeam.Enemy, enemies[0].UnitClass, enemies[0].Coordinate, enemies[0].Facing);
             AssertInput(inputs[4], BattleTeam.Enemy, enemies[1].UnitClass, enemies[1].Coordinate, enemies[1].Facing);
             Assert.That(_map.StartPoints[0], Is.SameAs(last));
@@ -102,30 +102,30 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(_map.StartPoints[2], Is.SameAs(middle));
             Assert.That(_map.Units[0], Is.SameAs(enemies[0]));
             Assert.That(_map.Units[1], Is.SameAs(enemies[1]));
-            Assert.That(party, Is.EqualTo(new[] { MercenaryClass.Rogue, MercenaryClass.Archer, MercenaryClass.Rogue }));
+            Assert.That(party, Is.EqualTo(new[] { CharacterClass.Rogue, CharacterClass.Archer, CharacterClass.Rogue }));
             Assert.That(_views[0].IsInitialized, Is.False);
         }
 
         [Test]
         public void StartShortageSkipsTheTail()
         {
-            MercenaryClass[] party = { MercenaryClass.Rogue, MercenaryClass.Archer, MercenaryClass.Archer };
+            CharacterClass[] party = { CharacterClass.Rogue, CharacterClass.Archer, CharacterClass.Archer };
 
             Assert.That(TryPrepare(party, out BattleSpawnInput[] inputs, out int skipped, out string error),
                 Is.True, error);
 
             Assert.That(inputs.Length, Is.EqualTo(2));
-            Assert.That(inputs[0].Stats.UnitClass, Is.EqualTo(MercenaryClass.Rogue));
+            Assert.That(inputs[0].Stats.UnitClass, Is.EqualTo(CharacterClass.Rogue));
             Assert.That(skipped, Is.EqualTo(2));
         }
 
         [Test]
         public void PartyLimitAppliesBeforeStartPointTruncation()
         {
-            MercenaryClass[] party =
+            CharacterClass[] party =
             {
-                MercenaryClass.Warrior, MercenaryClass.Warrior, MercenaryClass.Warrior,
-                MercenaryClass.Warrior, MercenaryClass.Warrior
+                CharacterClass.Warrior, CharacterClass.Warrior, CharacterClass.Warrior,
+                CharacterClass.Warrior, CharacterClass.Warrior
             };
 
             AssertFailure(party);
@@ -134,59 +134,59 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void MissingEitherTeamIsRejected()
         {
-            AssertFailure(Array.Empty<MercenaryClass>());
+            AssertFailure(Array.Empty<CharacterClass>());
             SetField(_map, "_startPoints", Array.Empty<BattleMapStartPoint>());
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            AssertFailure(new[] { CharacterClass.Warrior });
             SetField(_map, "_startPoints", new[] { Start(0, 0, 0, HexDirection.East) });
             SetField(_map, "_units", Array.Empty<BattleMapUnitPlacement>());
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            AssertFailure(new[] { CharacterClass.Warrior });
         }
 
         [Test]
         public void PreparationReusesMapValidationForBoundsOverlapAndDuplicateOrder()
         {
-            SetField(_map, "_units", new[] { Unit(4, 0, MercenaryClass.Warrior) });
-            AssertFailure(new[] { MercenaryClass.Warrior });
-            SetField(_map, "_units", new[] { Unit(0, 0, MercenaryClass.Warrior) });
-            AssertFailure(new[] { MercenaryClass.Warrior });
-            SetField(_map, "_units", new[] { Unit(3, 3, MercenaryClass.Warrior) });
+            SetField(_map, "_units", new[] { Unit(4, 0, CharacterClass.Warrior) });
+            AssertFailure(new[] { CharacterClass.Warrior });
+            SetField(_map, "_units", new[] { Unit(0, 0, CharacterClass.Warrior) });
+            AssertFailure(new[] { CharacterClass.Warrior });
+            SetField(_map, "_units", new[] { Unit(3, 3, CharacterClass.Warrior) });
             SetField(_map, "_startPoints", new[]
             {
                 Start(0, 0, 0, HexDirection.East),
                 Start(1, 0, 0, HexDirection.East)
             });
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            AssertFailure(new[] { CharacterClass.Warrior });
         }
 
         [Test]
         public void InvalidSkippedPartyClassesAndPlayerFixedUnitsAreRejected()
         {
-            AssertFailure(new[] { MercenaryClass.Warrior, (MercenaryClass)99 });
+            AssertFailure(new[] { CharacterClass.Warrior, (CharacterClass)99 });
             SetField(_map, "_units", new[]
             {
-                new BattleMapUnitPlacement(new HexCoordinate(3, 3), MercenaryClass.Warrior,
+                new BattleMapUnitPlacement(new HexCoordinate(3, 3), CharacterClass.Warrior,
                     BattleTeam.Player, HexDirection.East)
             });
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            AssertFailure(new[] { CharacterClass.Warrior });
         }
 
         [Test]
         public void IncompleteNullDuplicateOrUndefinedClassViewsAreRejected()
         {
-            MercenaryClass[] warrior = { MercenaryClass.Warrior };
-            ClassViewCatalogTestAssets.SetViews(_classViews,
-                new[] { MercenaryClass.Warrior, MercenaryClass.Rogue }, new[] { _views[0], _views[1] });
+            CharacterClass[] warrior = { CharacterClass.Warrior };
+            CharacterViewCatalogTestAssets.SetViews(_characterViews,
+                new[] { CharacterClass.Warrior, CharacterClass.Rogue }, new[] { _views[0], _views[1] });
             AssertCatalogFailure(warrior);
-            ClassViewCatalogTestAssets.SetViews(_classViews,
-                new[] { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer },
+            CharacterViewCatalogTestAssets.SetViews(_characterViews,
+                new[] { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer },
                 new[] { _views[0], null, _views[2] });
             AssertCatalogFailure(warrior);
-            ClassViewCatalogTestAssets.SetViews(_classViews,
-                new[] { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer, MercenaryClass.Warrior },
+            CharacterViewCatalogTestAssets.SetViews(_characterViews,
+                new[] { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer, CharacterClass.Warrior },
                 new[] { _views[0], _views[1], _views[2], _views[0] });
             AssertCatalogFailure(warrior);
-            ClassViewCatalogTestAssets.SetViews(_classViews,
-                new[] { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer, (MercenaryClass)99 },
+            CharacterViewCatalogTestAssets.SetViews(_characterViews,
+                new[] { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer, (CharacterClass)99 },
                 new[] { _views[0], _views[1], _views[2], _views[0] });
             AssertCatalogFailure(warrior);
         }
@@ -194,11 +194,11 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void ClassesMayShareOneViewPrefab()
         {
-            ClassViewCatalogTestAssets.SetViews(_classViews,
-                new[] { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer },
+            CharacterViewCatalogTestAssets.SetViews(_characterViews,
+                new[] { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer },
                 new[] { _views[0], _views[0], _views[0] });
 
-            Assert.That(TryPrepare(new[] { MercenaryClass.Rogue }, out BattleSpawnInput[] inputs,
+            Assert.That(TryPrepare(new[] { CharacterClass.Rogue }, out BattleSpawnInput[] inputs,
                 out _, out string error), Is.True, error);
             Assert.That(inputs[0].Prefab, Is.SameAs(_views[0]));
             Assert.That(inputs[1].Prefab, Is.SameAs(_views[0]));
@@ -206,13 +206,13 @@ namespace RaggedBanner.Combat.Tests
 
         [Test]
         [Category("ProjectContent")]
-        public void AuthoredClassViewCatalogMapsEveryClass()
+        public void AuthoredCharacterViewCatalogMapsEveryClass()
         {
-            ClassViewCatalog catalog = AssetDatabase.LoadAssetAtPath<ClassViewCatalog>(
-                "Assets/GameData/Mercenaries/ClassViewCatalog.asset");
+            CharacterViewCatalog catalog = AssetDatabase.LoadAssetAtPath<CharacterViewCatalog>(
+                "Assets/GameData/Characters/CharacterViewCatalog.asset");
             Assert.That(catalog, Is.Not.Null);
             Assert.That(catalog.Validate(out string error), Is.True, error);
-            MercenaryClass[] classes = (MercenaryClass[])Enum.GetValues(typeof(MercenaryClass));
+            CharacterClass[] classes = (CharacterClass[])Enum.GetValues(typeof(CharacterClass));
 
             for (int i = 0; i < classes.Length; i++)
             {
@@ -224,17 +224,17 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void ClassViewLookupRequiresValidation()
         {
-            Assert.That(_classViews.TryGetPrefab(MercenaryClass.Warrior, out HexCharacterView prefab), Is.False);
+            Assert.That(_characterViews.TryGetPrefab(CharacterClass.Warrior, out HexCharacterView prefab), Is.False);
             Assert.That(prefab, Is.Null);
-            Assert.That(_classViews.Validate(out string error), Is.True, error);
-            Assert.That(_classViews.TryGetPrefab(MercenaryClass.Archer, out prefab), Is.True);
+            Assert.That(_characterViews.Validate(out string error), Is.True, error);
+            Assert.That(_characterViews.TryGetPrefab(CharacterClass.Archer, out prefab), Is.True);
             Assert.That(prefab, Is.SameAs(_views[2]));
-            ClassViewCatalogTestAssets.SetViews(_classViews,
-                new[] { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer },
+            CharacterViewCatalogTestAssets.SetViews(_characterViews,
+                new[] { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer },
                 new[] { _views[2], _views[1], _views[0] });
-            Assert.That(_classViews.TryGetPrefab(MercenaryClass.Archer, out prefab), Is.False);
-            Assert.That(_classViews.Validate(out error), Is.True, error);
-            Assert.That(_classViews.TryGetPrefab(MercenaryClass.Archer, out prefab), Is.True);
+            Assert.That(_characterViews.TryGetPrefab(CharacterClass.Archer, out prefab), Is.False);
+            Assert.That(_characterViews.Validate(out error), Is.True, error);
+            Assert.That(_characterViews.TryGetPrefab(CharacterClass.Archer, out prefab), Is.True);
             Assert.That(prefab, Is.SameAs(_views[0]));
         }
 
@@ -242,13 +242,13 @@ namespace RaggedBanner.Combat.Tests
         public void MissingClassDefinitionsAreRejectedWithoutFallbackStats()
         {
             SetClassMappings(2);
-            AssertFailure(new[] { MercenaryClass.Archer });
+            AssertFailure(new[] { CharacterClass.Archer });
         }
 
         [Test]
         public void PreparationCopiesEveryBaseStatAndAttackSettingIntoAnIndependentSnapshot()
         {
-            Assert.That(TryPrepare(new[] { MercenaryClass.Rogue }, out BattleSpawnInput[] inputs,
+            Assert.That(TryPrepare(new[] { CharacterClass.Rogue }, out BattleSpawnInput[] inputs,
                 out _, out string error), Is.True, error);
 
             BattleUnitStats stats = inputs[0].Stats;
@@ -287,7 +287,7 @@ namespace RaggedBanner.Combat.Tests
         {
             SetNestedField(_classes[0], "_baseStats", "_criticalChance", chance);
 
-            Assert.That(TryPrepare(new[] { MercenaryClass.Warrior }, out BattleSpawnInput[] inputs,
+            Assert.That(TryPrepare(new[] { CharacterClass.Warrior }, out BattleSpawnInput[] inputs,
                 out _, out string error), Is.True, error);
             Assert.That(inputs[0].Stats.CriticalChance, Is.EqualTo(expected));
             Assert.That(_classes[0].BaseStats.CriticalChance, Is.EqualTo(chance));
@@ -307,9 +307,9 @@ namespace RaggedBanner.Combat.Tests
             SetNestedField(settings, "_directionalPhysicalNegation", "_frontChance", 0.875f);
             SetNestedField(settings, "_directionalPhysicalNegation", "_sideChance", 0.125f);
             SetNestedField(settings, "_directionalPhysicalNegation", "_rearChance", 0.005f);
-            SetField(_classData, "_traitSettings", settings);
+            SetField(_characterDatabase, "_traitSettings", settings);
 
-            Assert.That(TryPrepare(new[] { MercenaryClass.Rogue }, out BattleSpawnInput[] inputs,
+            Assert.That(TryPrepare(new[] { CharacterClass.Rogue }, out BattleSpawnInput[] inputs,
                 out _, out string error), Is.True, error);
 
             TraitCollection traits = inputs[0].Traits;
@@ -317,10 +317,10 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(traits.Has(TraitType.DirectionalPhysicalNegation), Is.True);
             Assert.That(traits.Has(TraitType.OpportunityAttack), Is.True);
             Assert.That(traits.Get(TraitType.OpportunityAttack, 0).Source,
-                Is.EqualTo(new TraitSource(TraitSourceKind.Class, (int)MercenaryClass.Rogue)));
+                Is.EqualTo(new TraitSource(TraitSourceKind.Class, (int)CharacterClass.Rogue)));
             Trait grant = traits.Get(TraitType.DirectionalPhysicalNegation, 0);
             Assert.That(grant.Source.Kind, Is.EqualTo(TraitSourceKind.Class));
-            Assert.That(grant.Source.Id, Is.EqualTo((int)MercenaryClass.Rogue));
+            Assert.That(grant.Source.Id, Is.EqualTo((int)CharacterClass.Rogue));
             Assert.That(inputs[1].Traits.Has(TraitType.DirectionalPhysicalNegation), Is.False);
 
             types[0] = TraitType.DirectionalPhysicalNegation;
@@ -347,7 +347,7 @@ namespace RaggedBanner.Combat.Tests
                 Start(1, 0, 1, HexDirection.East)
             });
 
-            Assert.That(TryPrepare(new[] { MercenaryClass.Rogue, MercenaryClass.Archer },
+            Assert.That(TryPrepare(new[] { CharacterClass.Rogue, CharacterClass.Archer },
                 out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
 
             Assert.That(inputs[0].Traits.Has(TraitType.RearGuaranteedCritical), Is.False);
@@ -359,12 +359,12 @@ namespace RaggedBanner.Combat.Tests
         public void DirectionalNegationRequiresValidSettingsBeforePreparingAnyParticipants()
         {
             SetField(_classes[0], "_traits", new[] { TraitType.DirectionalPhysicalNegation });
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            AssertFailure(new[] { CharacterClass.Warrior });
 
             TraitSettings settings = CreateAsset<TraitSettings>();
             SetNestedField(settings, "_directionalPhysicalNegation", "_frontChance", float.NaN);
-            SetField(_classData, "_traitSettings", settings);
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            SetField(_characterDatabase, "_traitSettings", settings);
+            AssertFailure(new[] { CharacterClass.Warrior });
         }
 
         [TestCase(-0.01f)]
@@ -374,16 +374,16 @@ namespace RaggedBanner.Combat.Tests
         public void InvalidCriticalChanceFailsBeforeConversion(float chance)
         {
             SetNestedField(_classes[0], "_baseStats", "_criticalChance", chance);
-            AssertFailure(new[] { MercenaryClass.Warrior });
+            AssertFailure(new[] { CharacterClass.Warrior });
         }
 
         [Test]
         public void PreflightChecksConfigurationWithoutNeedingLoadedMapDimensions()
         {
             Assert.That(BattleMapPreparation.TryValidateConfiguration(_map,
-                new[] { MercenaryClass.Warrior }, _classData, _classViews, 4, out string error), Is.True, error);
+                new[] { CharacterClass.Warrior }, _characterDatabase, _characterViews, 4, out string error), Is.True, error);
             Assert.That(BattleMapPreparation.TryValidateConfiguration(_map,
-                new[] { MercenaryClass.Warrior }, _classData, null, 4, out error), Is.False);
+                new[] { CharacterClass.Warrior }, _characterDatabase, null, 4, out error), Is.False);
             Assert.That(error, Is.Not.Empty);
         }
 
@@ -403,8 +403,8 @@ namespace RaggedBanner.Combat.Tests
                 out BattleEquipmentLoadout[] snapshot, out string error), Is.True, error);
             SetField(armor, "_maxHealthBonus", 100);
             equipped[0] = null;
-            Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { MercenaryClass.Warrior }, _classData,
-                _classViews, 4, 4, 4, out BattleSpawnInput[] inputs, out _, out error, equipment: snapshot), Is.True, error);
+            Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { CharacterClass.Warrior }, _characterDatabase,
+                _characterViews, 4, 4, 4, out BattleSpawnInput[] inputs, out _, out error, equipment: snapshot), Is.True, error);
             Assert.That(inputs[0].Stats.MaxHealth, Is.EqualTo(15));
             Assert.That(inputs[0].Stats.PhysicalDefense, Is.EqualTo(2));
             Assert.That(inputs[0].Equipment.Items.Count, Is.EqualTo(3));
@@ -412,8 +412,8 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(inputs[1].Equipment.Items, Is.Empty);
             Assert.That(_classes[0].BaseStats.MaxHP, Is.EqualTo(11));
             Assert.That(_classes[0].BaseStats.PhysicalDefense, Is.EqualTo(1));
-            Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { MercenaryClass.Warrior }, _classData,
-                _classViews, 4, 4, 4, out BattleSpawnInput[] repeated, out _, out error, equipment: snapshot), Is.True, error);
+            Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { CharacterClass.Warrior }, _characterDatabase,
+                _characterViews, 4, 4, 4, out BattleSpawnInput[] repeated, out _, out error, equipment: snapshot), Is.True, error);
             Assert.That(repeated[0].Stats.MaxHealth, Is.EqualTo(15));
         }
 
@@ -441,8 +441,8 @@ namespace RaggedBanner.Combat.Tests
             {
                 new BattleEquipmentLoadout(new[] { new BattleEquipmentItem(EquipmentType.Armor, maxHealthBonus: int.MaxValue) })
             };
-            Assert.That(BattleMapPreparation.TryValidateEquipment(new[] { MercenaryClass.Warrior },
-                _classData, excessiveHealth, out _), Is.False);
+            Assert.That(BattleMapPreparation.TryValidateEquipment(new[] { CharacterClass.Warrior },
+                _characterDatabase, excessiveHealth, out _), Is.False);
         }
 
         [Test]
@@ -455,7 +455,7 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(equipment[1].Items, Is.Empty);
         }
 
-        void AssertFailure(IReadOnlyList<MercenaryClass> party)
+        void AssertFailure(IReadOnlyList<CharacterClass> party)
         {
             Assert.That(TryPrepare(party, out BattleSpawnInput[] inputs, out int skipped, out string error), Is.False);
             Assert.That(inputs, Is.Empty);
@@ -463,23 +463,23 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(error, Is.Not.Empty);
         }
 
-        void AssertCatalogFailure(IReadOnlyList<MercenaryClass> party)
+        void AssertCatalogFailure(IReadOnlyList<CharacterClass> party)
         {
             Assert.That(TryPrepare(party, out BattleSpawnInput[] inputs, out _, out string error), Is.False);
             Assert.That(inputs, Is.Empty);
-            Assert.That(error, Does.Contain("ClassViewCatalog"));
+            Assert.That(error, Does.Contain("CharacterViewCatalog"));
         }
 
-        bool TryPrepare(IReadOnlyList<MercenaryClass> party, out BattleSpawnInput[] inputs,
+        bool TryPrepare(IReadOnlyList<CharacterClass> party, out BattleSpawnInput[] inputs,
             out int skipped, out string error)
         {
-            return BattleMapPreparation.TryPrepare(_map, party, _classData, _classViews, 4, 4, 4,
+            return BattleMapPreparation.TryPrepare(_map, party, _characterDatabase, _characterViews, 4, 4, 4,
                 out inputs, out skipped, out error);
         }
 
         void SetClassMappings(int count)
         {
-            SerializedObject serialized = new SerializedObject(_classData);
+            SerializedObject serialized = new SerializedObject(_characterDatabase);
             SerializedProperty entries = serialized.FindProperty("_classes").FindPropertyRelative("_entries");
             entries.arraySize = count;
 
@@ -500,7 +500,7 @@ namespace RaggedBanner.Combat.Tests
             return asset;
         }
 
-        static void AssertInput(BattleSpawnInput input, BattleTeam team, MercenaryClass unitClass,
+        static void AssertInput(BattleSpawnInput input, BattleTeam team, CharacterClass unitClass,
             HexCoordinate coordinate, HexDirection facing)
         {
             Assert.That(input.Team, Is.EqualTo(team));
@@ -509,7 +509,7 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(input.Facing, Is.EqualTo(facing));
         }
 
-        static BattleMapUnitPlacement Unit(int q, int r, MercenaryClass unitClass)
+        static BattleMapUnitPlacement Unit(int q, int r, CharacterClass unitClass)
         {
             return new BattleMapUnitPlacement(new HexCoordinate(q, r), unitClass,
                 BattleTeam.Enemy, HexDirection.NorthWest);

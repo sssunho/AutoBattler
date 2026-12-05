@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -571,8 +571,8 @@ namespace RaggedBanner.Combat.Tests
             HexCharacter actor = Spawn(battle, BattleTeam.Player, new HexCoordinate(2, 5));
             HexCharacter target = Spawn(battle, BattleTeam.Enemy, new HexCoordinate(6, 5));
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(0, 0),
-                new BattleTestUnit(MercenaryClass.Rogue, 20, 3, 2, 1, 0), HexDirection.East,
-                out _, specialization: MercenarySpecialization.Pioneer), Is.False);
+                new BattleTestUnit(CharacterClass.Rogue, 20, 3, 2, 1, 0), HexDirection.East,
+                out _, specialization: CharacterSpecialization.Pioneer), Is.False);
             BattleTestUtility.StartTurn(battle, actor.Id);
             Assert.That(battle.CanSelectPullSkill(actor.Id), Is.False);
             Assert.That(battle.TryPullSkill(actor.Id, target.Id, SkillType.PullSelf), Is.False);
@@ -600,7 +600,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = NewBattle();
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(2, 5),
-                new BattleTestUnit(MercenaryClass.Archer, 20, 3, 2, 4, 0, initiative: 40),
+                new BattleTestUnit(CharacterClass.Archer, 20, 3, 2, 4, 0, initiative: 40),
                 HexDirection.East, out HexCharacter archer), Is.True);
             HexCharacter actor = Spawn(battle, BattleTeam.Enemy, new HexCoordinate(6, 5), true);
             BattleTestUtility.StartTurn(battle, archer.Id);
@@ -660,7 +660,7 @@ namespace RaggedBanner.Combat.Tests
             if (pioneer && recovery)
             {
                 traits.Add(new Trait(TraitType.SkillMovementRecovery,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Pioneer)));
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Pioneer)));
             }
 
             if (opportunity)
@@ -669,10 +669,10 @@ namespace RaggedBanner.Combat.Tests
             }
 
             Assert.That(battle.TrySpawnUnit(team, coordinate,
-                new BattleTestUnit(MercenaryClass.Warrior, 20, 3, 2, 1, 0,
+                new BattleTestUnit(CharacterClass.Warrior, 20, 3, 2, 1, 0,
                     initiative: pioneer ? 30 : team == BattleTeam.Player ? 20 : 10),
                 HexDirection.East, out HexCharacter character, new TraitCollection(traits.ToArray()),
-                specialization: pioneer ? MercenarySpecialization.Pioneer : MercenarySpecialization.None), Is.True);
+                specialization: pioneer ? CharacterSpecialization.Pioneer : CharacterSpecialization.None), Is.True);
             return character;
         }
 

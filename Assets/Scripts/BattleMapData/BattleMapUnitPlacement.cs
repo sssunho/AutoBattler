@@ -1,7 +1,7 @@
 using System;
 using RaggedBanner.Combat;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.BattleMaps
@@ -16,7 +16,7 @@ namespace RaggedBanner.BattleMaps
         int _r;
 
         [SerializeField]
-        MercenaryClass _unitClass;
+        CharacterClass _unitClass;
 
         [SerializeField]
         BattleTeam _team = BattleTeam.Enemy;
@@ -25,11 +25,11 @@ namespace RaggedBanner.BattleMaps
         HexDirection _facing;
 
         public HexCoordinate Coordinate => new HexCoordinate(_q, _r);
-        public MercenaryClass UnitClass => _unitClass;
+        public CharacterClass UnitClass => _unitClass;
         public BattleTeam Team => _team;
         public HexDirection Facing => _facing;
 
-        public BattleMapUnitPlacement(HexCoordinate coordinate, MercenaryClass unitClass,
+        public BattleMapUnitPlacement(HexCoordinate coordinate, CharacterClass unitClass,
             BattleTeam team, HexDirection facing)
         {
             _q = coordinate.Q;

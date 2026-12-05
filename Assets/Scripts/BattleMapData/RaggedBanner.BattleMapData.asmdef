@@ -4,7 +4,7 @@
   "references": [
     "RaggedBanner.Combat",
     "RaggedBanner.HexGrid",
-    "RaggedBanner.Mercenaries"
+    "RaggedBanner.Characters"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

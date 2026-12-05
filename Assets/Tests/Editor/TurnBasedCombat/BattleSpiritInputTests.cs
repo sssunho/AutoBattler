@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -41,14 +41,14 @@ namespace RaggedBanner.Combat.Tests
             SetField(_input, "_characterLayerMask", (LayerMask)0);
             _simulation = new BattleSimulation(_map.Width, _map.Height, new BattleRules(startingActionPoints: 6), 7);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(2, 2),
-                new BattleUnitStats(MercenaryClass.Archer, 20, 5, 0, initiative: 20), HexDirection.East,
+                new BattleUnitStats(CharacterClass.Archer, 20, 5, 0, initiative: 20), HexDirection.East,
                 out _archer, skills: new SkillSet(new[]
                 {
                     new BattleSkillDefinition(SkillType.BasicAttack, SkillTargetType.Unit, SkillRangeSource.Own, 1, 8, 2, damage: 3),
                     new BattleSkillDefinition(SkillType.SpiritImbuement, SkillTargetType.Self, SkillRangeSource.Own, 0, 0, 0)
                 }, new[] { 0, 3 })), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(5, 2),
-                new BattleTestUnit(MercenaryClass.Warrior, 20, 2, 3, 1, 0), HexDirection.East, out _enemy), Is.True);
+                new BattleTestUnit(CharacterClass.Warrior, 20, 2, 3, 1, 0), HexDirection.East, out _enemy), Is.True);
             Assert.That(_simulation.TryStartBattle(), Is.True);
             SetField(_runner, "_simulation", _simulation);
             SetField(_runner, "_mapView", _map);

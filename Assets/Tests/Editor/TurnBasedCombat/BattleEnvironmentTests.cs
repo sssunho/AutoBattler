@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -283,10 +283,10 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = new BattleSimulation(4, 4, randomSeed: 21);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(0, 0),
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 3, 3, 1, 0, initiative: 20),
+                new BattleTestUnit(CharacterClass.Warrior, 10, 3, 3, 1, 0, initiative: 20),
                 HexDirection.East, out _), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(3, 3),
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 3, 3, 1, 0),
+                new BattleTestUnit(CharacterClass.Warrior, 10, 3, 3, 1, 0),
                 HexDirection.West, out _), Is.True);
             Assert.That(battle.TryStartBattle(), Is.True);
             return battle;

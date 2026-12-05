@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -67,9 +67,9 @@ namespace RaggedBanner.Combat.Tests
         public void PullSkillsCannotTargetThroughSmoke(SkillType skill)
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            HexCharacter actor = Spawn(battle, BattleTeam.Player, MercenaryClass.Warrior,
-                new HexCoordinate(0, 1), 1, 3, 100, MercenarySpecialization.Pioneer);
-            HexCharacter target = Spawn(battle, BattleTeam.Enemy, MercenaryClass.Warrior,
+            HexCharacter actor = Spawn(battle, BattleTeam.Player, CharacterClass.Warrior,
+                new HexCoordinate(0, 1), 1, 3, 100, CharacterSpecialization.Pioneer);
+            HexCharacter target = Spawn(battle, BattleTeam.Enemy, CharacterClass.Warrior,
                 new HexCoordinate(3, 1), 1, 3, 0);
             BattleTestUtility.StartTurn(battle, actor.Id);
             Assert.That(battle.CanUseSkill(new SkillUseRequest(skill, actor.Id, target.Id)).CanUse, Is.True);
@@ -84,9 +84,9 @@ namespace RaggedBanner.Combat.Tests
         public void AssassinLeapCannotTargetSmokeEvenWithMeleeBasicAttack()
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            HexCharacter actor = Spawn(battle, BattleTeam.Player, MercenaryClass.Rogue,
-                new HexCoordinate(0, 1), 1, 3, 100, MercenarySpecialization.Assassin);
-            HexCharacter target = Spawn(battle, BattleTeam.Enemy, MercenaryClass.Warrior,
+            HexCharacter actor = Spawn(battle, BattleTeam.Player, CharacterClass.Rogue,
+                new HexCoordinate(0, 1), 1, 3, 100, CharacterSpecialization.Assassin);
+            HexCharacter target = Spawn(battle, BattleTeam.Enemy, CharacterClass.Warrior,
                 new HexCoordinate(3, 1), 1, 3, 0);
             BattleTestUtility.StartTurn(battle, actor.Id);
             Assert.That(battle.TryGetAssassinLeapPreview(actor.Id, target.Id, out _), Is.True);
@@ -98,9 +98,9 @@ namespace RaggedBanner.Combat.Tests
         public void EnemyChoosesALegalAlternativeInsteadOfAttackingThroughSmoke()
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            HexCharacter actor = Spawn(battle, BattleTeam.Enemy, MercenaryClass.Archer,
+            HexCharacter actor = Spawn(battle, BattleTeam.Enemy, CharacterClass.Archer,
                 new HexCoordinate(0, 1), 3, 1, 100);
-            HexCharacter target = Spawn(battle, BattleTeam.Player, MercenaryClass.Warrior,
+            HexCharacter target = Spawn(battle, BattleTeam.Player, CharacterClass.Warrior,
                 new HexCoordinate(3, 1), 1, 0, 0);
             BattleTestUtility.StartTurn(battle, actor.Id);
             ApplySmoke(battle, new HexCoordinate(1, 1));
@@ -114,11 +114,11 @@ namespace RaggedBanner.Combat.Tests
         public void RangedOpportunityAttackCannotTargetMoverInsideSmoke()
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            HexCharacter mover = Spawn(battle, BattleTeam.Player, MercenaryClass.Warrior,
+            HexCharacter mover = Spawn(battle, BattleTeam.Player, CharacterClass.Warrior,
                 new HexCoordinate(1, 1), 1, 3, 100);
             TraitCollection traits = new TraitCollection(new[] { new Trait(TraitType.OpportunityAttack,
-                new TraitSource(TraitSourceKind.Class, (int)MercenaryClass.Archer)) });
-            Spawn(battle, BattleTeam.Enemy, MercenaryClass.Archer, new HexCoordinate(0, 1), 3, 3, 0, traits: traits);
+                new TraitSource(TraitSourceKind.Class, (int)CharacterClass.Archer)) });
+            Spawn(battle, BattleTeam.Enemy, CharacterClass.Archer, new HexCoordinate(0, 1), 3, 3, 0, traits: traits);
             BattleTestUtility.StartTurn(battle, mover.Id);
             ApplySmoke(battle, mover.Coordinate);
             Assert.That(battle.TryMove(mover.Id, new HexCoordinate(2, 1)), Is.True);
@@ -130,9 +130,9 @@ namespace RaggedBanner.Combat.Tests
         public void OverwatchPreparationIsAllowedButReactionCannotTargetSmoke()
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            HexCharacter actor = Spawn(battle, BattleTeam.Player, MercenaryClass.Archer,
+            HexCharacter actor = Spawn(battle, BattleTeam.Player, CharacterClass.Archer,
                 new HexCoordinate(0, 1), 3, 3, 100);
-            HexCharacter mover = Spawn(battle, BattleTeam.Enemy, MercenaryClass.Warrior,
+            HexCharacter mover = Spawn(battle, BattleTeam.Enemy, CharacterClass.Warrior,
                 new HexCoordinate(2, 1), 1, 3, 0);
             BattleTestUtility.StartTurn(battle, actor.Id);
             ApplySmoke(battle, mover.Coordinate);
@@ -148,9 +148,9 @@ namespace RaggedBanner.Combat.Tests
         public void AmbushUsesInheritedBasicAttackRangeForSmoke()
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            HexCharacter actor = Spawn(battle, BattleTeam.Player, MercenaryClass.Rogue,
+            HexCharacter actor = Spawn(battle, BattleTeam.Player, CharacterClass.Rogue,
                 new HexCoordinate(0, 1), 3, 3, 100);
-            HexCharacter target = Spawn(battle, BattleTeam.Enemy, MercenaryClass.Warrior,
+            HexCharacter target = Spawn(battle, BattleTeam.Enemy, CharacterClass.Warrior,
                 new HexCoordinate(2, 1), 1, 3, 0);
             BattleTestUtility.StartTurn(battle, actor.Id);
             Assert.That(battle.TryEnterStealth(actor.Id), Is.True);
@@ -179,15 +179,15 @@ namespace RaggedBanner.Combat.Tests
             out HexCharacter actor, out HexCharacter target)
         {
             BattleSimulation battle = new BattleSimulation(6, 4, randomSeed: 7);
-            actor = Spawn(battle, BattleTeam.Player, MercenaryClass.Archer, new HexCoordinate(0, 1), maximumRange, movement, 100);
-            target = Spawn(battle, BattleTeam.Enemy, MercenaryClass.Warrior, targetPosition, 1, 0, 0);
+            actor = Spawn(battle, BattleTeam.Player, CharacterClass.Archer, new HexCoordinate(0, 1), maximumRange, movement, 100);
+            target = Spawn(battle, BattleTeam.Enemy, CharacterClass.Warrior, targetPosition, 1, 0, 0);
             BattleTestUtility.StartTurn(battle, actor.Id);
             return battle;
         }
 
-        static HexCharacter Spawn(BattleSimulation battle, BattleTeam team, MercenaryClass unitClass,
+        static HexCharacter Spawn(BattleSimulation battle, BattleTeam team, CharacterClass unitClass,
             HexCoordinate coordinate, int maximumRange, int movement, int initiative,
-            MercenarySpecialization specialization = MercenarySpecialization.None, TraitCollection traits = null)
+            CharacterSpecialization specialization = CharacterSpecialization.None, TraitCollection traits = null)
         {
             BattleSkillDefinition basic = new BattleSkillDefinition(SkillType.BasicAttack, SkillTargetType.Unit,
                 SkillRangeSource.Own, 1, maximumRange, 2, damage: 3);

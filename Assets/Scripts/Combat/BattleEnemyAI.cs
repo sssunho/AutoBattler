@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat
 {
@@ -24,12 +24,12 @@ namespace RaggedBanner.Combat
             bool prefersRear;
             switch (unit.Stats.UnitClass)
             {
-                case MercenaryClass.Warrior:
+                case CharacterClass.Warrior:
                     return ChooseApproach(simulation, unit);
-                case MercenaryClass.Rogue:
+                case CharacterClass.Rogue:
                     prefersRear = true;
                     break;
-                case MercenaryClass.Archer:
+                case CharacterClass.Archer:
                     prefersRear = false;
                     break;
                 default:

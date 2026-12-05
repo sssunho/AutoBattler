@@ -5,8 +5,8 @@ using RaggedBanner.BattleMaps;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
-using RaggedBanner.MercenaryData;
+using RaggedBanner.Characters;
+using RaggedBanner.CharacterData;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,9 +16,9 @@ namespace RaggedBanner.Combat.Tests
     {
         readonly List<Object> _objects = new List<Object>();
         BattleMapDefinition _map;
-        MercenaryDataList _classData;
+        CharacterDatabase _characterDatabase;
         ClassDefinition _archer;
-        ClassViewCatalog _classViews;
+        CharacterViewCatalog _characterViews;
 
         [SetUp]
         public void SetUp()
@@ -26,7 +26,7 @@ namespace RaggedBanner.Combat.Tests
             _map = CreateAsset<BattleMapDefinition>();
             SetField(_map, "_units", new[]
             {
-                new BattleMapUnitPlacement(new HexCoordinate(3, 3), MercenaryClass.Archer,
+                new BattleMapUnitPlacement(new HexCoordinate(3, 3), CharacterClass.Archer,
                     BattleTeam.Enemy, HexDirection.East)
             });
             SetField(_map, "_startPoints", new[]
@@ -34,9 +34,9 @@ namespace RaggedBanner.Combat.Tests
                 new BattleMapStartPoint(new HexCoordinate(0, 0), 1, HexDirection.East),
                 new BattleMapStartPoint(new HexCoordinate(1, 0), 2, HexDirection.East)
             });
-            _classData = CreateAsset<MercenaryDataList>();
+            _characterDatabase = CreateAsset<CharacterDatabase>();
             HexCharacterView[] views = new HexCharacterView[3];
-            SerializedObject serialized = new SerializedObject(_classData);
+            SerializedObject serialized = new SerializedObject(_characterDatabase);
             SerializedProperty entries = serialized.FindProperty("_classes").FindPropertyRelative("_entries");
             entries.arraySize = 3;
 
@@ -44,13 +44,13 @@ namespace RaggedBanner.Combat.Tests
             {
                 ClassDefinition definition = CreateAsset<ClassDefinition>();
                 SetField(definition, "_basicAttack", BattleSkillTestAssets.CreateBasicAttack(asset => _objects.Add(asset)));
-                SetField(definition, "_displayName", ((MercenaryClass)i).ToString());
+                SetField(definition, "_displayName", ((CharacterClass)i).ToString());
                 SetNestedField(definition, "_baseStats", "_maxHP", 10);
                 SetNestedField(definition, "_baseStats", "_movement", 2);
                 SetNestedField(definition, "_basicAttack", "_damage", 3);
                 SetNestedField(definition, "_basicAttack", "_maxRange", 1);
 
-                if (i == (int)MercenaryClass.Archer)
+                if (i == (int)CharacterClass.Archer)
                 {
                     _archer = definition;
                     SetField(definition, "_traits", new[] { TraitType.RearGuaranteedCritical });
@@ -65,8 +65,8 @@ namespace RaggedBanner.Combat.Tests
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            _classViews = ClassViewCatalogTestAssets.Create(asset => _objects.Add(asset), views);
-            BattleSkillTestAssets.SetCatalog(_classData, asset => _objects.Add(asset));
+            _characterViews = CharacterViewCatalogTestAssets.Create(asset => _objects.Add(asset), views);
+            BattleSkillTestAssets.SetCatalog(_characterDatabase, asset => _objects.Add(asset));
         }
 
         [TearDown]
@@ -86,18 +86,18 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void OnlySelectedArcherReceivesSpiritArcherAndItsSpecializationTrait()
         {
-            MercenaryClass[] party = { MercenaryClass.Archer, MercenaryClass.Archer };
-            BattlePartySpecialization[] choices = { new BattlePartySpecialization(1, MercenarySpecialization.SpiritArcher) };
+            CharacterClass[] party = { CharacterClass.Archer, CharacterClass.Archer };
+            BattlePartySpecialization[] choices = { new BattlePartySpecialization(1, CharacterSpecialization.SpiritArcher) };
             Assert.That(Prepare(party, choices, out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
-            Assert.That(inputs[0].Specialization, Is.EqualTo(MercenarySpecialization.None));
+            Assert.That(inputs[0].Specialization, Is.EqualTo(CharacterSpecialization.None));
             Assert.That(inputs[0].Traits.Has(TraitType.FourElementBasicAttack), Is.False);
-            Assert.That(inputs[1].Specialization, Is.EqualTo(MercenarySpecialization.SpiritArcher));
+            Assert.That(inputs[1].Specialization, Is.EqualTo(CharacterSpecialization.SpiritArcher));
             Assert.That(inputs[1].Traits.Has(TraitType.RearGuaranteedCritical), Is.True);
             Assert.That(inputs[1].Traits.GetCount(TraitType.FourElementBasicAttack), Is.EqualTo(1));
             Trait grant = inputs[1].Traits.Get(TraitType.FourElementBasicAttack, 0);
             Assert.That(grant.Source.Kind, Is.EqualTo(TraitSourceKind.Specialization));
-            Assert.That(grant.Source.Id, Is.EqualTo((int)MercenarySpecialization.SpiritArcher));
-            Assert.That(inputs[2].Specialization, Is.EqualTo(MercenarySpecialization.None));
+            Assert.That(grant.Source.Id, Is.EqualTo((int)CharacterSpecialization.SpiritArcher));
+            Assert.That(inputs[2].Specialization, Is.EqualTo(CharacterSpecialization.None));
             Assert.That(inputs[2].Traits.Has(TraitType.FourElementBasicAttack), Is.False);
             Assert.That(_archer.TraitCount, Is.EqualTo(1));
             Assert.That(_archer.GetTrait(0), Is.EqualTo(TraitType.RearGuaranteedCritical));
@@ -106,12 +106,12 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void ExistingPreparationCallsDefaultEveryParticipantToNoSpecialization()
         {
-            Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { MercenaryClass.Archer }, _classData,
-                _classViews, 4, 4, 4, out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
+            Assert.That(BattleMapPreparation.TryPrepare(_map, new[] { CharacterClass.Archer }, _characterDatabase,
+                _characterViews, 4, 4, 4, out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
 
             for (int i = 0; i < inputs.Length; i++)
             {
-                Assert.That(inputs[i].Specialization, Is.EqualTo(MercenarySpecialization.None));
+                Assert.That(inputs[i].Specialization, Is.EqualTo(CharacterSpecialization.None));
                 Assert.That(inputs[i].Traits.Has(TraitType.FourElementBasicAttack), Is.False);
             }
         }
@@ -119,33 +119,33 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void MixedSpecializationsGrantOnlyTheirOwnTraits()
         {
-            MercenaryClass[] party = { MercenaryClass.Warrior, MercenaryClass.Archer };
+            CharacterClass[] party = { CharacterClass.Warrior, CharacterClass.Archer };
             BattlePartySpecialization[] choices =
             {
-                new BattlePartySpecialization(0, MercenarySpecialization.Pioneer),
-                new BattlePartySpecialization(1, MercenarySpecialization.SpiritArcher)
+                new BattlePartySpecialization(0, CharacterSpecialization.Pioneer),
+                new BattlePartySpecialization(1, CharacterSpecialization.SpiritArcher)
             };
             Assert.That(Prepare(party, choices, out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
-            Assert.That(inputs[0].Specialization, Is.EqualTo(MercenarySpecialization.Pioneer));
+            Assert.That(inputs[0].Specialization, Is.EqualTo(CharacterSpecialization.Pioneer));
             Assert.That(inputs[0].Traits.Has(TraitType.SkillMovementRecovery), Is.True);
             Assert.That(inputs[0].Traits.Has(TraitType.FourElementBasicAttack), Is.False);
-            Assert.That(inputs[1].Specialization, Is.EqualTo(MercenarySpecialization.SpiritArcher));
+            Assert.That(inputs[1].Specialization, Is.EqualTo(CharacterSpecialization.SpiritArcher));
             Assert.That(inputs[1].Traits.Has(TraitType.FourElementBasicAttack), Is.True);
             Assert.That(inputs[1].Traits.Has(TraitType.SkillMovementRecovery), Is.False);
         }
 
-        [TestCase(-1, MercenarySpecialization.SpiritArcher, MercenaryClass.Archer)]
-        [TestCase(1, MercenarySpecialization.SpiritArcher, MercenaryClass.Archer)]
-        [TestCase(0, (MercenarySpecialization)99, MercenaryClass.Archer)]
-        [TestCase(0, (MercenarySpecialization)(-1), MercenaryClass.Archer)]
-        [TestCase(0, MercenarySpecialization.SpiritArcher, MercenaryClass.Warrior)]
-        [TestCase(0, MercenarySpecialization.SpiritArcher, MercenaryClass.Rogue)]
+        [TestCase(-1, CharacterSpecialization.SpiritArcher, CharacterClass.Archer)]
+        [TestCase(1, CharacterSpecialization.SpiritArcher, CharacterClass.Archer)]
+        [TestCase(0, (CharacterSpecialization)99, CharacterClass.Archer)]
+        [TestCase(0, (CharacterSpecialization)(-1), CharacterClass.Archer)]
+        [TestCase(0, CharacterSpecialization.SpiritArcher, CharacterClass.Warrior)]
+        [TestCase(0, CharacterSpecialization.SpiritArcher, CharacterClass.Rogue)]
         public void InvalidSpecializationConfigurationsFailBeforePreparation(int index,
-            MercenarySpecialization specialization, MercenaryClass unitClass)
+            CharacterSpecialization specialization, CharacterClass unitClass)
         {
-            MercenaryClass[] party = { unitClass };
+            CharacterClass[] party = { unitClass };
             BattlePartySpecialization[] choices = { new BattlePartySpecialization(index, specialization) };
-            Assert.That(BattleMapPreparation.TryValidateConfiguration(_map, party, _classData, _classViews,
+            Assert.That(BattleMapPreparation.TryValidateConfiguration(_map, party, _characterDatabase, _characterViews,
                 4, out string error, choices), Is.False);
             Assert.That(error, Is.Not.Empty);
             Assert.That(Prepare(party, choices, out BattleSpawnInput[] inputs, out int skipped, out error), Is.False);
@@ -158,31 +158,31 @@ namespace RaggedBanner.Combat.Tests
         {
             BattlePartySpecialization[] choices =
             {
-                new BattlePartySpecialization(0, MercenarySpecialization.None),
-                new BattlePartySpecialization(0, MercenarySpecialization.SpiritArcher)
+                new BattlePartySpecialization(0, CharacterSpecialization.None),
+                new BattlePartySpecialization(0, CharacterSpecialization.SpiritArcher)
             };
-            Assert.That(Prepare(new[] { MercenaryClass.Archer }, choices, out _, out _, out _), Is.False);
+            Assert.That(Prepare(new[] { CharacterClass.Archer }, choices, out _, out _, out _), Is.False);
         }
 
         [Test]
         public void InvalidSpecializationOnSkippedPartyMemberStillFails()
         {
-            BattlePartySpecialization[] choices = { new BattlePartySpecialization(2, MercenarySpecialization.SpiritArcher) };
-            Assert.That(Prepare(new[] { MercenaryClass.Archer, MercenaryClass.Archer, MercenaryClass.Warrior },
+            BattlePartySpecialization[] choices = { new BattlePartySpecialization(2, CharacterSpecialization.SpiritArcher) };
+            Assert.That(Prepare(new[] { CharacterClass.Archer, CharacterClass.Archer, CharacterClass.Warrior },
                 choices, out _, out _, out _), Is.False);
         }
 
         [Test]
         public void SkippedValidSpecializationDoesNotGrantAnotherParticipantItsTrait()
         {
-            BattlePartySpecialization[] choices = { new BattlePartySpecialization(2, MercenarySpecialization.SpiritArcher) };
-            Assert.That(Prepare(new[] { MercenaryClass.Archer, MercenaryClass.Archer, MercenaryClass.Archer },
+            BattlePartySpecialization[] choices = { new BattlePartySpecialization(2, CharacterSpecialization.SpiritArcher) };
+            Assert.That(Prepare(new[] { CharacterClass.Archer, CharacterClass.Archer, CharacterClass.Archer },
                 choices, out BattleSpawnInput[] inputs, out int skipped, out string error), Is.True, error);
             Assert.That(skipped, Is.EqualTo(1));
 
             for (int i = 0; i < inputs.Length; i++)
             {
-                Assert.That(inputs[i].Specialization, Is.EqualTo(MercenarySpecialization.None));
+                Assert.That(inputs[i].Specialization, Is.EqualTo(CharacterSpecialization.None));
                 Assert.That(inputs[i].Traits.Has(TraitType.FourElementBasicAttack), Is.False);
             }
         }
@@ -190,18 +190,18 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void PreparedAndRestartInputsKeepSpecializationWhenTheSourceSelectionChanges()
         {
-            BattlePartySpecialization[] choices = { new BattlePartySpecialization(0, MercenarySpecialization.SpiritArcher) };
-            Assert.That(Prepare(new[] { MercenaryClass.Archer }, choices,
+            BattlePartySpecialization[] choices = { new BattlePartySpecialization(0, CharacterSpecialization.SpiritArcher) };
+            Assert.That(Prepare(new[] { CharacterClass.Archer }, choices,
                 out BattleSpawnInput[] inputs, out _, out string error), Is.True, error);
             GameObject mapObject = new GameObject("Map");
             _objects.Add(mapObject);
             HexMapView mapView = mapObject.AddComponent<HexMapView>();
             BattleRestartSnapshot snapshot = new BattleRestartSnapshot(mapView, inputs, new BattleRules(), 1, 0);
             BattleSpawnInput spiritArcher = inputs[0];
-            choices[0] = new BattlePartySpecialization(0, MercenarySpecialization.None);
+            choices[0] = new BattlePartySpecialization(0, CharacterSpecialization.None);
             inputs[0] = inputs[1];
             Assert.That(snapshot.Inputs[0], Is.SameAs(spiritArcher));
-            Assert.That(snapshot.Inputs[0].Specialization, Is.EqualTo(MercenarySpecialization.SpiritArcher));
+            Assert.That(snapshot.Inputs[0].Specialization, Is.EqualTo(CharacterSpecialization.SpiritArcher));
             Assert.That(snapshot.Inputs[0].Traits.Has(TraitType.FourElementBasicAttack), Is.True);
         }
 
@@ -210,8 +210,8 @@ namespace RaggedBanner.Combat.Tests
         {
             SetField(_archer, "_traits", new[] { TraitType.FourElementBasicAttack });
             Assert.That(_archer.Validate(out string error), Is.True, error);
-            BattlePartySpecialization[] choices = { new BattlePartySpecialization(0, MercenarySpecialization.SpiritArcher) };
-            Assert.That(Prepare(new[] { MercenaryClass.Archer }, choices,
+            BattlePartySpecialization[] choices = { new BattlePartySpecialization(0, CharacterSpecialization.SpiritArcher) };
+            Assert.That(Prepare(new[] { CharacterClass.Archer }, choices,
                 out BattleSpawnInput[] inputs, out _, out error), Is.True, error);
             Assert.That(inputs[0].Traits.GetCount(TraitType.FourElementBasicAttack), Is.EqualTo(2));
             Assert.That(inputs[0].Traits.Get(TraitType.FourElementBasicAttack, 0).Source.Kind, Is.EqualTo(TraitSourceKind.Class));
@@ -220,10 +220,10 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(_archer.Validate(out _), Is.False);
         }
 
-        bool Prepare(IReadOnlyList<MercenaryClass> party, IReadOnlyList<BattlePartySpecialization> specializations,
+        bool Prepare(IReadOnlyList<CharacterClass> party, IReadOnlyList<BattlePartySpecialization> specializations,
             out BattleSpawnInput[] inputs, out int skipped, out string error)
         {
-            return BattleMapPreparation.TryPrepare(_map, party, _classData, _classViews, 4, 4, 4,
+            return BattleMapPreparation.TryPrepare(_map, party, _characterDatabase, _characterViews, 4, 4, 4,
                 out inputs, out skipped, out error, specializations);
         }
 

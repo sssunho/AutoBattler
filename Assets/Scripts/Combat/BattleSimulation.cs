@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat
 {
@@ -79,14 +79,14 @@ namespace RaggedBanner.Combat
         public bool TrySpawnUnit(BattleTeam team, HexCoordinate coordinate, BattleUnitStats stats,
             HexDirection facing, out HexCharacter unit, TraitCollection traits = null,
             BattleTraitSettings traitSettings = null,
-            MercenarySpecialization specialization = MercenarySpecialization.None, SkillSet skills = null,
+            CharacterSpecialization specialization = CharacterSpecialization.None, SkillSet skills = null,
             BattleEquipmentLoadout equipment = null)
         {
             unit = null;
             traits = traits ?? TraitCollection.Empty;
 
             if (_state != BattleState.Preparing || _lastUnitId == int.MaxValue || stats == null || skills == null || (uint)facing >= 6
-                || !MercenarySpecializationRules.IsCompatible(stats.UnitClass, specialization)
+                || !SpecializationRules.IsCompatible(stats.UnitClass, specialization)
                 || (team != BattleTeam.Player && team != BattleTeam.Enemy)
                 || (team == BattleTeam.Player && CountPlayers() >= Rules.MaxPlayerUnits)
                 || (traits.Has(TraitType.DirectionalPhysicalNegation) && traitSettings == null)

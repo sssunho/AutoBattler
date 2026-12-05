@@ -2,7 +2,7 @@ using System;
 using NUnit.Framework;
 using RaggedBanner.Combat;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.BattleMaps.Tests
 {
@@ -99,7 +99,7 @@ namespace RaggedBanner.BattleMaps.Tests
         public void OnlyEnemiesCanBeFixedPlacements(BattleTeam team)
         {
             BattleMapUnitPlacement unit = new BattleMapUnitPlacement(new HexCoordinate(0, 0),
-                MercenaryClass.Warrior, team, HexDirection.East);
+                CharacterClass.Warrior, team, HexDirection.East);
 
             Assert.That(BattleMapDefinition.ValidatePlacements(1, 1,
                 new[] { unit }, Array.Empty<BattleMapStartPoint>(), out _), Is.False);
@@ -110,7 +110,7 @@ namespace RaggedBanner.BattleMaps.Tests
         public void UndefinedClassesAreRejected(int value)
         {
             BattleMapUnitPlacement unit = new BattleMapUnitPlacement(new HexCoordinate(0, 0),
-                (MercenaryClass)value, BattleTeam.Enemy, HexDirection.East);
+                (CharacterClass)value, BattleTeam.Enemy, HexDirection.East);
 
             Assert.That(BattleMapDefinition.ValidatePlacements(1, 1,
                 new[] { unit }, Array.Empty<BattleMapStartPoint>(), out _), Is.False);
@@ -121,7 +121,7 @@ namespace RaggedBanner.BattleMaps.Tests
         public void BothPlacementKindsRejectUndefinedFacings(int value)
         {
             BattleMapUnitPlacement unit = new BattleMapUnitPlacement(new HexCoordinate(0, 0),
-                MercenaryClass.Warrior, BattleTeam.Enemy, (HexDirection)value);
+                CharacterClass.Warrior, BattleTeam.Enemy, (HexDirection)value);
             BattleMapStartPoint start = new BattleMapStartPoint(new HexCoordinate(0, 0), 0, (HexDirection)value);
 
             Assert.That(BattleMapDefinition.ValidatePlacements(1, 1,
@@ -130,13 +130,13 @@ namespace RaggedBanner.BattleMaps.Tests
                 Array.Empty<BattleMapUnitPlacement>(), new[] { start }, out _), Is.False);
         }
 
-        [TestCase(MercenaryClass.Warrior, HexDirection.East)]
-        [TestCase(MercenaryClass.Rogue, HexDirection.NorthEast)]
-        [TestCase(MercenaryClass.Archer, HexDirection.NorthWest)]
-        [TestCase(MercenaryClass.Warrior, HexDirection.West)]
-        [TestCase(MercenaryClass.Rogue, HexDirection.SouthWest)]
-        [TestCase(MercenaryClass.Archer, HexDirection.SouthEast)]
-        public void DefinedClassesAndFacingsAreAccepted(MercenaryClass unitClass, HexDirection facing)
+        [TestCase(CharacterClass.Warrior, HexDirection.East)]
+        [TestCase(CharacterClass.Rogue, HexDirection.NorthEast)]
+        [TestCase(CharacterClass.Archer, HexDirection.NorthWest)]
+        [TestCase(CharacterClass.Warrior, HexDirection.West)]
+        [TestCase(CharacterClass.Rogue, HexDirection.SouthWest)]
+        [TestCase(CharacterClass.Archer, HexDirection.SouthEast)]
+        public void DefinedClassesAndFacingsAreAccepted(CharacterClass unitClass, HexDirection facing)
         {
             BattleMapUnitPlacement unit = new BattleMapUnitPlacement(new HexCoordinate(0, 0),
                 unitClass, BattleTeam.Enemy, facing);
@@ -148,7 +148,7 @@ namespace RaggedBanner.BattleMaps.Tests
 
         static BattleMapUnitPlacement Unit(int q, int r)
         {
-            return new BattleMapUnitPlacement(new HexCoordinate(q, r), MercenaryClass.Warrior,
+            return new BattleMapUnitPlacement(new HexCoordinate(q, r), CharacterClass.Warrior,
                 BattleTeam.Enemy, HexDirection.East);
         }
 
@@ -180,7 +180,7 @@ namespace RaggedBanner.BattleMaps.Tests
         {
             BattleMapBlockedCell[] blocked = { new BattleMapBlockedCell(new HexCoordinate(0, 0)) };
             BattleMapUnitPlacement unit = new BattleMapUnitPlacement(new HexCoordinate(0, 0),
-                MercenaryClass.Warrior, BattleTeam.Enemy, HexDirection.East);
+                CharacterClass.Warrior, BattleTeam.Enemy, HexDirection.East);
             BattleMapStartPoint start = new BattleMapStartPoint(new HexCoordinate(0, 0), 0, HexDirection.East);
 
             Assert.That(BattleMapDefinition.ValidatePlacements(2, 2, new[] { unit },

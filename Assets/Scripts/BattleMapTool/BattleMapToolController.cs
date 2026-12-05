@@ -5,7 +5,7 @@ using System.IO;
 using RaggedBanner.Combat;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -368,7 +368,7 @@ namespace RaggedBanner.BattleMaps.Authoring
 
             if (_placementKind == 0)
             {
-                units.Add(new BattleMapUnitPlacement(_selectedCoordinate, (MercenaryClass)_unitClass,
+                units.Add(new BattleMapUnitPlacement(_selectedCoordinate, (CharacterClass)_unitClass,
                     BattleTeam.Enemy, (HexDirection)_facing));
             }
             else

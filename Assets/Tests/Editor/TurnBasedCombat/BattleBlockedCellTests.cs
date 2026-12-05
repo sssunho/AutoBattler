@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -122,7 +122,7 @@ namespace RaggedBanner.Combat.Tests
 
         static BattleTestUnit Stats(BattleTeam team)
         {
-            return new BattleTestUnit(MercenaryClass.Warrior, 20, 3, 6, 1, 0,
+            return new BattleTestUnit(CharacterClass.Warrior, 20, 3, 6, 1, 0,
                 initiative: team == BattleTeam.Player ? 20 : 10);
         }
 

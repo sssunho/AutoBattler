@@ -1,7 +1,7 @@
 using System;
 using RaggedBanner.HexGrid;
 using NUnit.Framework;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -36,7 +36,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(6, 3, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 2, 0,
-                BattleTestUnit.ForClass(MercenaryClass.Warrior));
+                BattleTestUnit.ForClass(CharacterClass.Warrior));
             Spawn(simulation, BattleTeam.Player, 0, 0);
             HexCharacter reachable = Spawn(simulation, BattleTeam.Player, 5, 0);
             Spawn(simulation, BattleTeam.Enemy, 1, 0);
@@ -56,7 +56,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(6, 6, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 0, 0,
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 3, 20, 1, 0));
+                new BattleTestUnit(CharacterClass.Warrior, 10, 3, 20, 1, 0));
             HexCharacter near = Spawn(simulation, BattleTeam.Player, 3, 0);
             HexCharacter faster = Spawn(simulation, BattleTeam.Player, 0, 5);
 
@@ -80,7 +80,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(5, 5, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 2, 2,
-                BattleTestUnit.ForClass(MercenaryClass.Warrior));
+                BattleTestUnit.ForClass(CharacterClass.Warrior));
             HexCharacter first = Spawn(simulation, BattleTeam.Player, 4, 2);
             Spawn(simulation, BattleTeam.Player, 2, 4);
             StartOn(simulation, enemy.Id);
@@ -318,10 +318,10 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(4, 4, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 1, 2,
-                BattleTestUnit.ForClass(MercenaryClass.Rogue), new TraitCollection(new[]
+                BattleTestUnit.ForClass(CharacterClass.Rogue), new TraitCollection(new[]
                 {
                     new Trait(TraitType.RearGuaranteedCritical,
-                        new TraitSource(TraitSourceKind.Class, (int)MercenaryClass.Rogue))
+                        new TraitSource(TraitSourceKind.Class, (int)CharacterClass.Rogue))
                 }));
             HexCharacter target = Spawn(simulation, BattleTeam.Player, 2, 1);
             StartOn(simulation, enemy.Id);
@@ -354,7 +354,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(5, 4, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 1, 1,
-                BattleTestUnit.ForClass(MercenaryClass.Rogue));
+                BattleTestUnit.ForClass(CharacterClass.Rogue));
             Spawn(simulation, BattleTeam.Player, 2, 2);
             HexCharacter rearTarget = Spawn(simulation, BattleTeam.Player, 2, 1);
             StartOn(simulation, enemy.Id);
@@ -371,7 +371,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(6, 6, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 0, 0,
-                new BattleTestUnit(MercenaryClass.Rogue, 10, 3, 20, 1, 0));
+                new BattleTestUnit(CharacterClass.Rogue, 10, 3, 20, 1, 0));
             HexCharacter near = Spawn(simulation, BattleTeam.Player, 3, 0);
             HexCharacter faster = Spawn(simulation, BattleTeam.Player, 1, 4);
 
@@ -399,7 +399,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(6, 5, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 2, 2,
-                BattleTestUnit.ForClass(MercenaryClass.Rogue));
+                BattleTestUnit.ForClass(CharacterClass.Rogue));
             HexCharacter first = Spawn(simulation, BattleTeam.Player, 2, 3);
             Spawn(simulation, BattleTeam.Player, 4, 2);
             StartOn(simulation, enemy.Id);
@@ -418,7 +418,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(6, 6, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, startQ, startR,
-                new BattleTestUnit(MercenaryClass.Rogue, 10, 3, 1, 2, 0));
+                new BattleTestUnit(CharacterClass.Rogue, 10, 3, 1, 2, 0));
             HexCharacter target = Spawn(simulation, BattleTeam.Player, 3, 3);
             Spawn(simulation, BattleTeam.Enemy, 2, 3);
             StartOn(simulation, enemy.Id);
@@ -442,7 +442,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(5, 3, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 3, 1,
-                new BattleTestUnit(MercenaryClass.Rogue, 10, 3, movement, 1, 0));
+                new BattleTestUnit(CharacterClass.Rogue, 10, 3, movement, 1, 0));
             HexCharacter target = Spawn(simulation, BattleTeam.Player, 2, 1);
 
             if (occupyRear)
@@ -467,7 +467,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(4, 1, randomSeed: 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 3, 0,
-                BattleTestUnit.ForClass(MercenaryClass.Rogue));
+                BattleTestUnit.ForClass(CharacterClass.Rogue));
             HexCharacter target = Spawn(simulation, BattleTeam.Player, 2, 0);
             StartOn(simulation, enemy.Id);
 
@@ -483,7 +483,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(4, 4, new BattleRules(startingActionPoints: 1), 11);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 1, 2,
-                BattleTestUnit.ForClass(MercenaryClass.Rogue));
+                BattleTestUnit.ForClass(CharacterClass.Rogue));
             Spawn(simulation, BattleTeam.Player, 2, 1);
             StartOn(simulation, enemy.Id);
 
@@ -495,9 +495,9 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(enemy.ActionPoints, Is.EqualTo(1));
         }
 
-        [TestCase(MercenaryClass.Rogue)]
-        [TestCase(MercenaryClass.Archer)]
-        public void InsufficientApApproachStopsAtActualRangeAndDoesNotSpendRemainingMovement(MercenaryClass unitClass)
+        [TestCase(CharacterClass.Rogue)]
+        [TestCase(CharacterClass.Archer)]
+        public void InsufficientApApproachStopsAtActualRangeAndDoesNotSpendRemainingMovement(CharacterClass unitClass)
         {
             BattleRules rules = new BattleRules(startingActionPoints: 0, actionPointsPerTurn: 0);
             BattleSimulation simulation = new BattleSimulation(6, 1, rules, 11);
@@ -605,9 +605,9 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(decision.Destination, Is.EqualTo(new HexCoordinate(0, 2)));
         }
 
-        [TestCase(MercenaryClass.Rogue)]
-        [TestCase(MercenaryClass.Archer)]
-        public void RepeatedDecisionsDoNotConsumeCriticalOrNegationRolls(MercenaryClass unitClass)
+        [TestCase(CharacterClass.Rogue)]
+        [TestCase(CharacterClass.Archer)]
+        public void RepeatedDecisionsDoNotConsumeCriticalOrNegationRolls(CharacterClass unitClass)
         {
             const int seed = 11;
             BattleRules rules = new BattleRules(startingActionPoints: 8);
@@ -615,7 +615,7 @@ namespace RaggedBanner.Combat.Tests
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 2, 1,
                 new BattleTestUnit(unitClass, 100, 3, 0, 1, 37));
             HexCharacter target = Spawn(simulation, BattleTeam.Player, 1, 1,
-                new BattleTestUnit(MercenaryClass.Warrior, 100, 3, 0, 1, 0), new TraitCollection(new[]
+                new BattleTestUnit(CharacterClass.Warrior, 100, 3, 0, 1, 0), new TraitCollection(new[]
                 {
                     new Trait(TraitType.DirectionalPhysicalNegation,
                         new TraitSource(TraitSourceKind.Specialization, 1))

@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -33,7 +33,7 @@ namespace RaggedBanner.Combat.Tests
             _prefab = BattleTestViews.CreateCharacterView("Template", _objects, _animations);
             _runner = CreateObject("Runner").AddComponent<BattleRunner>();
             SetField(_runner, "_initializationMode", BattleInitializationMode.External);
-            BattleTestUnit stats = new BattleTestUnit(MercenaryClass.Warrior, 12, 30, 3, 3, 0, initiative: 17);
+            BattleTestUnit stats = new BattleTestUnit(CharacterClass.Warrior, 12, 30, 3, 3, 0, initiative: 17);
             _inputs = new[]
             {
                 BattleTestUnitExtensions.CreateSpawnInput(_prefab, BattleTeam.Player, stats, new HexCoordinate(1, 1), HexDirection.East),
@@ -114,9 +114,9 @@ namespace RaggedBanner.Combat.Tests
             SetField(_runner, "_maxPlayerUnits", 1);
             SetField(_runner, "_startingActionPoints", 0);
             SetField(_controller, "_randomSeed", 10001);
-            SetField(_controller, "_party", new[] { MercenaryClass.Archer });
+            SetField(_controller, "_party", new[] { CharacterClass.Archer });
             _inputs[0] = BattleTestUnitExtensions.CreateSpawnInput(_prefab, BattleTeam.Enemy,
-                BattleTestUnit.ForClass(MercenaryClass.Archer), new HexCoordinate(7, 7), HexDirection.West);
+                BattleTestUnit.ForClass(CharacterClass.Archer), new HexCoordinate(7, 7), HexDirection.West);
             Vector3 position = _camera.transform.position;
             Quaternion rotation = _camera.transform.rotation;
             float zoom = _camera.orthographicSize;
@@ -388,12 +388,12 @@ namespace RaggedBanner.Combat.Tests
             TraitCollection traits = new TraitCollection(new[]
             {
                 new Trait(TraitType.FourElementBasicAttack,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.SpiritArcher))
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.SpiritArcher))
             });
-            BattleTestUnit stats = new BattleTestUnit(MercenaryClass.Archer, 12, 30, 3, 8, 0, initiative: 100);
+            BattleTestUnit stats = new BattleTestUnit(CharacterClass.Archer, 12, 30, 3, 8, 0, initiative: 100);
             _inputs[0] = BattleTestUnitExtensions.CreateSpawnInput(_prefab, BattleTeam.Player, stats,
                 new HexCoordinate(1, 1), HexDirection.East, traits,
-                specialization: MercenarySpecialization.SpiritArcher);
+                specialization: CharacterSpecialization.SpiritArcher);
             _runner.ShutdownBattle();
             Assert.That(_runner.TryInitializeBattle(_map, _inputs, _rules, 719, out string error), Is.True, error);
             _snapshot = new BattleRestartSnapshot(_map, _inputs, _rules, 719, 1);
@@ -409,7 +409,7 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(_controller.IsRunning, Is.True, _controller.Status);
             Assert.That(_runner.TryGetCharacter(1, out HexCharacter restored), Is.True);
             Assert.That(restored, Is.Not.SameAs(original));
-            Assert.That(restored.Specialization, Is.EqualTo(MercenarySpecialization.SpiritArcher));
+            Assert.That(restored.Specialization, Is.EqualTo(CharacterSpecialization.SpiritArcher));
             Assert.That(restored.Traits.Has(TraitType.FourElementBasicAttack), Is.True);
             Assert.That(restored.Health, Is.EqualTo(12));
             Assert.That(restored.Coordinate, Is.EqualTo(new HexCoordinate(1, 1)));

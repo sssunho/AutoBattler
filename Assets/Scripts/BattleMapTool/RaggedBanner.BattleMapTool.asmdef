@@ -5,7 +5,7 @@
     "RaggedBanner.BattleMapData",
     "RaggedBanner.HexGrid",
     "RaggedBanner.HexGridView",
-    "RaggedBanner.Mercenaries",
+    "RaggedBanner.Characters",
     "RaggedBanner.Combat",
     "RaggedBanner.CombatView",
     "Unity.InputSystem"

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using RaggedBanner.BattleMaps;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
-using RaggedBanner.MercenaryData;
+using RaggedBanner.CharacterData;
+using RaggedBanner.Characters;
 
 [assembly: InternalsVisibleTo("RaggedBanner.Combat.Tests")]
 
@@ -12,8 +12,8 @@ namespace RaggedBanner.Combat.Unity
 {
     internal static class BattleMapPreparation
     {
-        internal static bool TryPrepare(BattleMapDefinition definition, IReadOnlyList<MercenaryClass> party,
-            MercenaryDataList classData, ClassViewCatalog classViews,
+        internal static bool TryPrepare(BattleMapDefinition definition, IReadOnlyList<CharacterClass> party,
+            CharacterDatabase characterDatabase, CharacterViewCatalog characterViews,
             int width, int height, int maxPlayerUnits, out BattleSpawnInput[] inputs,
             out int skippedPlayerCount, out string error, IReadOnlyList<BattlePartySpecialization> specializations = null,
             IReadOnlyList<BattleEquipmentLoadout> equipment = null)
@@ -21,9 +21,9 @@ namespace RaggedBanner.Combat.Unity
             inputs = Array.Empty<BattleSpawnInput>();
             skippedPlayerCount = 0;
 
-            if (!TryValidateConfiguration(definition, party, classData, classViews, maxPlayerUnits, out error, specializations)
+            if (!TryValidateConfiguration(definition, party, characterDatabase, characterViews, maxPlayerUnits, out error, specializations)
                 || !definition.Validate(width, height, out error)
-                || !TryValidateEquipment(party, classData, equipment, out error))
+                || !TryValidateEquipment(party, characterDatabase, equipment, out error))
             {
                 return false;
             }
@@ -50,7 +50,7 @@ namespace RaggedBanner.Combat.Unity
             {
                 BattleMapStartPoint start = starts[i];
 
-                if (!TryCreateInput(classData, classViews, party[i], BattleTeam.Player,
+                if (!TryCreateInput(characterDatabase, characterViews, party[i], BattleTeam.Player,
                     start.Coordinate, start.Facing, out prepared[i], out error, GetSpecialization(specializations, i),
                     equipment == null ? BattleEquipmentLoadout.Empty : equipment[i]))
                 {
@@ -62,7 +62,7 @@ namespace RaggedBanner.Combat.Unity
             {
                 BattleMapUnitPlacement unit = definition.Units[i];
 
-                if (!TryCreateInput(classData, classViews, unit.UnitClass, BattleTeam.Enemy,
+                if (!TryCreateInput(characterDatabase, characterViews, unit.UnitClass, BattleTeam.Enemy,
                     unit.Coordinate, unit.Facing, out prepared[playerCount + i], out error))
                 {
                     return false;
@@ -76,8 +76,8 @@ namespace RaggedBanner.Combat.Unity
         }
 
         internal static bool TryValidateConfiguration(BattleMapDefinition definition,
-            IReadOnlyList<MercenaryClass> party, MercenaryDataList classData,
-            ClassViewCatalog classViews, int maxPlayerUnits, out string error,
+            IReadOnlyList<CharacterClass> party, CharacterDatabase characterDatabase,
+            CharacterViewCatalog characterViews, int maxPlayerUnits, out string error,
             IReadOnlyList<BattlePartySpecialization> specializations = null)
         {
             if (definition == null)
@@ -116,15 +116,15 @@ namespace RaggedBanner.Combat.Unity
                 return false;
             }
 
-            if (classData == null)
+            if (characterDatabase == null)
             {
-                error = "Mercenary class data is required.";
+                error = "A character database is required.";
                 return false;
             }
 
-            if (classViews == null)
+            if (characterViews == null)
             {
-                error = "A class view catalog is required.";
+                error = "A character view catalog is required.";
                 return false;
             }
 
@@ -151,7 +151,7 @@ namespace RaggedBanner.Combat.Unity
                         return false;
                     }
 
-                    if (!MercenarySpecializationRules.IsCompatible(party[entry.PartyIndex], entry.Specialization))
+                    if (!SpecializationRules.IsCompatible(party[entry.PartyIndex], entry.Specialization))
                     {
                         error = $"Player unit {entry.PartyIndex + 1} has an invalid specialization for its class.";
                         return false;
@@ -179,7 +179,7 @@ namespace RaggedBanner.Combat.Unity
                 }
             }
 
-            if (!classViews.Validate(out error) || !classData.Validate(out error))
+            if (!characterViews.Validate(out error) || !characterDatabase.Validate(out error))
             {
                 return false;
             }
@@ -188,7 +188,7 @@ namespace RaggedBanner.Combat.Unity
 
             for (int i = 0; i < playerCount; i++)
             {
-                if (!TryResolveClass(classData, classViews, party[i], out _, out _, out error))
+                if (!TryResolveClass(characterDatabase, characterViews, party[i], out _, out _, out error))
                 {
                     return false;
                 }
@@ -196,7 +196,7 @@ namespace RaggedBanner.Combat.Unity
 
             for (int i = 0; i < definition.Units.Count; i++)
             {
-                if (!TryResolveClass(classData, classViews, definition.Units[i].UnitClass,
+                if (!TryResolveClass(characterDatabase, characterViews, definition.Units[i].UnitClass,
                     out _, out _, out error))
                 {
                     return false;
@@ -207,7 +207,7 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        internal static bool TryValidateEquipment(IReadOnlyList<MercenaryClass> party, MercenaryDataList classData,
+        internal static bool TryValidateEquipment(IReadOnlyList<CharacterClass> party, CharacterDatabase characterDatabase,
             IReadOnlyList<BattleEquipmentLoadout> equipment, out string error)
         {
             if (equipment == null)
@@ -216,7 +216,7 @@ namespace RaggedBanner.Combat.Unity
                 return true;
             }
 
-            if (party == null || classData == null || equipment.Count != party.Count)
+            if (party == null || characterDatabase == null || equipment.Count != party.Count)
             {
                 error = "Equipment snapshots must match the party.";
                 return false;
@@ -224,7 +224,7 @@ namespace RaggedBanner.Combat.Unity
 
             for (int i = 0; i < equipment.Count; i++)
             {
-                if (equipment[i] == null || !classData.TryGetDefinition(party[i], out ClassDefinition definition))
+                if (equipment[i] == null || !characterDatabase.TryGetDefinition(party[i], out ClassDefinition definition))
                 {
                     error = "Each party member requires valid class and equipment data.";
                     return false;
@@ -242,14 +242,14 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        static bool TryCreateInput(MercenaryDataList classData, ClassViewCatalog classViews,
-            MercenaryClass unitClass, BattleTeam team, HexCoordinate coordinate, HexDirection facing,
-            out BattleSpawnInput input, out string error, MercenarySpecialization specialization = MercenarySpecialization.None,
+        static bool TryCreateInput(CharacterDatabase characterDatabase, CharacterViewCatalog characterViews,
+            CharacterClass unitClass, BattleTeam team, HexCoordinate coordinate, HexDirection facing,
+            out BattleSpawnInput input, out string error, CharacterSpecialization specialization = CharacterSpecialization.None,
             BattleEquipmentLoadout equipment = null)
         {
             input = null;
 
-            if (!TryResolveClass(classData, classViews, unitClass, out ClassDefinition definition,
+            if (!TryResolveClass(characterDatabase, characterViews, unitClass, out ClassDefinition definition,
                 out HexCharacterView prefab, out error))
             {
                 return false;
@@ -257,7 +257,7 @@ namespace RaggedBanner.Combat.Unity
 
             ClassBaseStats baseStats = definition.BaseStats;
 
-            if (!classData.TryCreateSkillSet(unitClass, specialization, out SkillSet skills, out error))
+            if (!characterDatabase.TryCreateSkillSet(unitClass, specialization, out SkillSet skills, out error))
             {
                 return false;
             }
@@ -267,7 +267,7 @@ namespace RaggedBanner.Combat.Unity
                 baseStats.Movement, criticalChance,
                 baseStats.PhysicalDefense, baseStats.WaterDefense, baseStats.FireDefense,
                 baseStats.LightningDefense, baseStats.PoisonDefense, baseStats.Initiative);
-            if (!classData.TryCreateTraits(unitClass, specialization, out TraitCollection traits, out error))
+            if (!characterDatabase.TryCreateTraits(unitClass, specialization, out TraitCollection traits, out error))
             {
                 return false;
             }
@@ -276,7 +276,7 @@ namespace RaggedBanner.Combat.Unity
 
             if (traits.Has(TraitType.DirectionalPhysicalNegation))
             {
-                DirectionalPhysicalNegationSettings negation = classData.TraitSettings.DirectionalPhysicalNegation;
+                DirectionalPhysicalNegationSettings negation = characterDatabase.TraitSettings.DirectionalPhysicalNegation;
                 traitSettings = new BattleTraitSettings(negation.FrontChance, negation.SideChance, negation.RearChance);
             }
 
@@ -286,7 +286,7 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        static MercenarySpecialization GetSpecialization(IReadOnlyList<BattlePartySpecialization> specializations,
+        static CharacterSpecialization GetSpecialization(IReadOnlyList<BattlePartySpecialization> specializations,
             int partyIndex)
         {
             if (specializations != null)
@@ -300,22 +300,22 @@ namespace RaggedBanner.Combat.Unity
                 }
             }
 
-            return MercenarySpecialization.None;
+            return CharacterSpecialization.None;
         }
 
-        static bool TryResolveClass(MercenaryDataList classData, ClassViewCatalog classViews,
-            MercenaryClass unitClass, out ClassDefinition definition, out HexCharacterView prefab,
+        static bool TryResolveClass(CharacterDatabase characterDatabase, CharacterViewCatalog characterViews,
+            CharacterClass unitClass, out ClassDefinition definition, out HexCharacterView prefab,
             out string error)
         {
             prefab = null;
 
-            if (!classData.TryGetDefinition(unitClass, out definition))
+            if (!characterDatabase.TryGetDefinition(unitClass, out definition))
             {
                 error = $"No valid class definition exists for {unitClass}.";
                 return false;
             }
 
-            if (!classViews.TryGetPrefab(unitClass, out prefab))
+            if (!characterViews.TryGetPrefab(unitClass, out prefab))
             {
                 error = $"A view prefab is required for class {unitClass}.";
                 return false;
@@ -325,9 +325,9 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        static bool IsValidClass(MercenaryClass unitClass)
+        static bool IsValidClass(CharacterClass unitClass)
         {
-            return Enum.IsDefined(typeof(MercenaryClass), unitClass);
+            return Enum.IsDefined(typeof(CharacterClass), unitClass);
         }
     }
 }

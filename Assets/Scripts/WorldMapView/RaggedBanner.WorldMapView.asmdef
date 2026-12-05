@@ -3,8 +3,8 @@
   "rootNamespace": "RaggedBanner.WorldMap.Unity",
   "references": [
     "RaggedBanner.GameState",
-    "RaggedBanner.Mercenaries",
-    "RaggedBanner.MercenaryData",
+    "RaggedBanner.Characters",
+    "RaggedBanner.CharacterData",
     "RaggedBanner.WorldMap",
     "UnityEngine.UI",
     "Unity.InputSystem"

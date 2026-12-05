@@ -5,7 +5,7 @@ using RaggedBanner.Animations;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -33,13 +33,13 @@ namespace RaggedBanner.Combat.Tests
             BattleSkillDefinition spirit = new BattleSkillDefinition(SkillType.SpiritImbuement, SkillTargetType.Self,
                 SkillRangeSource.Own, 0, 0, 0);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1),
-                new BattleUnitStats(MercenaryClass.Archer, 10, 2, 0, initiative: 20), HexDirection.East,
+                new BattleUnitStats(CharacterClass.Archer, 10, 2, 0, initiative: 20), HexDirection.East,
                 out _actor, skills: new SkillSet(new[] { basic, spirit }, new[] { 0, 3 })), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(2, 1),
-                new BattleUnitStats(MercenaryClass.Warrior, 1, 2, 0), HexDirection.West,
+                new BattleUnitStats(CharacterClass.Warrior, 1, 2, 0), HexDirection.West,
                 out _middle, skills: new SkillSet(basic)), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(3, 1),
-                new BattleUnitStats(MercenaryClass.Warrior, 1, 2, 0), HexDirection.West,
+                new BattleUnitStats(CharacterClass.Warrior, 1, 2, 0), HexDirection.West,
                 out _target, skills: new SkillSet(basic)), Is.True);
             Assert.That(_simulation.TryStartBattle(), Is.True);
             SetField(_runner, "_simulation", _simulation);

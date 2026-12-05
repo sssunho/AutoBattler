@@ -5,7 +5,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -235,9 +235,9 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(_map.Width, _map.Height, randomSeed: 17);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(0, 0),
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 3, 3, 1, 0, initiative: 20), HexDirection.East, out _), Is.True);
+                new BattleTestUnit(CharacterClass.Warrior, 10, 3, 3, 1, 0, initiative: 20), HexDirection.East, out _), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(_map.Width - 1, _map.Height - 1),
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 3, 3, 1, 0, initiative: 10), HexDirection.West, out _), Is.True);
+                new BattleTestUnit(CharacterClass.Warrior, 10, 3, 3, 1, 0, initiative: 10), HexDirection.West, out _), Is.True);
             Assert.That(simulation.TryStartBattle(), Is.True);
             return simulation;
         }

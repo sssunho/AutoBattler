@@ -1,7 +1,7 @@
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -451,36 +451,36 @@ namespace RaggedBanner.Combat.Tests
         static HexCharacter SpawnAssassin(BattleSimulation battle, HexCoordinate coordinate, int health = 20,
             int initiative = 30)
         {
-            return Spawn(battle, BattleTeam.Player, coordinate, MercenaryClass.Rogue, MercenarySpecialization.Assassin,
+            return Spawn(battle, BattleTeam.Player, coordinate, CharacterClass.Rogue, CharacterSpecialization.Assassin,
                 health, 3, initiative,
                 new Trait(TraitType.RearGuaranteedCritical, new TraitSource(TraitSourceKind.Class, 0)),
                 new Trait(TraitType.BattleStartInvisibility,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Assassin)));
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Assassin)));
         }
 
         static HexCharacter SpawnPioneer(BattleSimulation battle, HexCoordinate coordinate, int health = 20)
         {
-            return Spawn(battle, BattleTeam.Player, coordinate, MercenaryClass.Warrior, MercenarySpecialization.Pioneer,
+            return Spawn(battle, BattleTeam.Player, coordinate, CharacterClass.Warrior, CharacterSpecialization.Pioneer,
                 health, 2, 30,
                 new Trait(TraitType.SkillMovementRecovery,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Pioneer)));
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Pioneer)));
         }
 
         static HexCharacter SpawnAlly(BattleSimulation battle, HexCoordinate coordinate)
         {
-            return Spawn(battle, BattleTeam.Player, coordinate, MercenaryClass.Warrior, MercenarySpecialization.None,
+            return Spawn(battle, BattleTeam.Player, coordinate, CharacterClass.Warrior, CharacterSpecialization.None,
                 20, 2, 20);
         }
 
         static HexCharacter SpawnEnemy(BattleSimulation battle, HexCoordinate coordinate, int health = 20,
             int initiative = 10)
         {
-            return Spawn(battle, BattleTeam.Enemy, coordinate, MercenaryClass.Warrior, MercenarySpecialization.None,
+            return Spawn(battle, BattleTeam.Enemy, coordinate, CharacterClass.Warrior, CharacterSpecialization.None,
                 health, 2, initiative);
         }
 
         static HexCharacter Spawn(BattleSimulation battle, BattleTeam team, HexCoordinate coordinate,
-            MercenaryClass unitClass, MercenarySpecialization specialization, int health, int movement,
+            CharacterClass unitClass, CharacterSpecialization specialization, int health, int movement,
             int initiative, params Trait[] traits)
         {
             Assert.That(battle.TrySpawnUnit(team, coordinate,

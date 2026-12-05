@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
-using RaggedBanner.MercenaryData;
+using RaggedBanner.CharacterData;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -13,11 +13,11 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void DefaultAndManualStatsUseZeroInitiativeAndNegativeValuesAreRejected()
         {
-            Assert.That(new BattleUnitStats(MercenaryClass.Warrior, 10, 2, 0).Initiative, Is.Zero);
+            Assert.That(new BattleUnitStats(CharacterClass.Warrior, 10, 2, 0).Initiative, Is.Zero);
 
-            for (int i = 0; i <= (int)MercenaryClass.Archer; i++)
+            for (int i = 0; i <= (int)CharacterClass.Archer; i++)
             {
-                Assert.That(BattleUnitStats.ForClass((MercenaryClass)i).Initiative, Is.Zero);
+                Assert.That(BattleUnitStats.ForClass((CharacterClass)i).Initiative, Is.Zero);
             }
 
             Assert.Throws<ArgumentOutOfRangeException>(() => CreateStats(-1));
@@ -143,7 +143,7 @@ namespace RaggedBanner.Combat.Tests
 
         static BattleTestUnit CreateStats(int initiative)
         {
-            return new BattleTestUnit(MercenaryClass.Warrior, 10, 3, 2, 1, 0, initiative: initiative);
+            return new BattleTestUnit(CharacterClass.Warrior, 10, 3, 2, 1, 0, initiative: initiative);
         }
     }
 }

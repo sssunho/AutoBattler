@@ -2,7 +2,7 @@
   "name": "RaggedBanner.GameState",
   "rootNamespace": "RaggedBanner.GameState",
   "references": [
-    "RaggedBanner.Mercenaries"
+    "RaggedBanner.Characters"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

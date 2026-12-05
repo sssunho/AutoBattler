@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -175,7 +175,7 @@ namespace RaggedBanner.Combat.Tests
             });
             BattleSimulation simulation = new BattleSimulation(12, 12, randomSeed: 3);
             HexCharacter killer = Spawn(simulation, BattleTeam.Player, 5, 3, 40,
-                unitClass: MercenaryClass.Warrior, traits: traits);
+                unitClass: CharacterClass.Warrior, traits: traits);
             HexCharacter archer = Spawn(simulation, BattleTeam.Player, 4, 4, 30);
             HexCharacter enemy = Spawn(simulation, BattleTeam.Enemy, 5, 4, 20, health: 1);
             Spawn(simulation, BattleTeam.Enemy, 11, 11, 10);
@@ -325,7 +325,7 @@ namespace RaggedBanner.Combat.Tests
         }
 
         static HexCharacter Spawn(BattleSimulation simulation, BattleTeam team, int q, int r, int initiative,
-            MercenaryClass unitClass = MercenaryClass.Archer, int health = 20, int defense = 0,
+            CharacterClass unitClass = CharacterClass.Archer, int health = 20, int defense = 0,
             TraitCollection traits = null)
         {
             BattleTestUnit stats = new BattleTestUnit(unitClass, health, 2, 8, 3, 0,

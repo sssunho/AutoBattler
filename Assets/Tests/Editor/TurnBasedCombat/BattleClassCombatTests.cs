@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -13,7 +13,7 @@ namespace RaggedBanner.Combat.Tests
         });
         static readonly TraitCollection _rearCriticalTraits = new TraitCollection(new[]
         {
-            new Trait(TraitType.RearGuaranteedCritical, new TraitSource(TraitSourceKind.Class, (int)MercenaryClass.Rogue))
+            new Trait(TraitType.RearGuaranteedCritical, new TraitSource(TraitSourceKind.Class, (int)CharacterClass.Rogue))
         });
         static readonly BattleTraitSettings _negationSettings = new BattleTraitSettings(0.5f, 0.1f, 0f);
 
@@ -40,8 +40,8 @@ namespace RaggedBanner.Combat.Tests
         public void DirectionalNegationTraitUsesFrontSideRearProbabilityBoundaries(
             int attackerQ, int attackerR, int roll, bool expectedNegation)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, 0);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Warrior, 100, 3, 2, 1, 0,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, 0);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Warrior, 100, 3, 2, 1, 0,
                 physicalDefense: 1);
             BattleSimulation simulation = CreateClassBattle(attackerStats, targetStats,
                 new HexCoordinate(attackerQ, attackerR), FindSeed(roll), out HexCharacter attacker, out HexCharacter target,
@@ -61,8 +61,8 @@ namespace RaggedBanner.Combat.Tests
         [TestCase(AttackAttribute.Untyped)]
         public void DirectionalNegationTraitCannotNegateNonphysicalDamage(AttackAttribute attribute)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, 0, attribute);
-            BattleTestUnit targetStats = BattleTestUnit.ForClass(MercenaryClass.Warrior);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, 0, attribute);
+            BattleTestUnit targetStats = BattleTestUnit.ForClass(CharacterClass.Warrior);
             BattleSimulation simulation = CreateClassBattle(attackerStats, targetStats,
                 new HexCoordinate(1, 0), FindSeed(0), out HexCharacter attacker, out HexCharacter target,
                 targetTraits: _negationTraits);
@@ -78,9 +78,9 @@ namespace RaggedBanner.Combat.Tests
         [TestCase(100)]
         public void DirectionalNegationTraitNegatesCriticalDamageAndCriticalEndpointsDoNotConsumeRandomRolls(int criticalChance)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, criticalChance);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, criticalChance);
             BattleSimulation simulation = CreateClassBattle(attackerStats,
-                BattleTestUnit.ForClass(MercenaryClass.Warrior), new HexCoordinate(1, 0), FindThresholdSeed(true, false),
+                BattleTestUnit.ForClass(CharacterClass.Warrior), new HexCoordinate(1, 0), FindThresholdSeed(true, false),
                 out HexCharacter attacker, out HexCharacter target, targetTraits: _negationTraits);
 
             BattleAttackResult result = CompleteAttack(simulation, attacker.Id, target.Id);
@@ -96,9 +96,9 @@ namespace RaggedBanner.Combat.Tests
         public void CriticalRollPrecedesDirectionalNegationRoll(
             bool expectedCritical, bool expectedNegation, int expectedDamage)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, 50);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, 50);
             BattleSimulation simulation = CreateClassBattle(attackerStats,
-                BattleTestUnit.ForClass(MercenaryClass.Warrior), new HexCoordinate(1, 0),
+                BattleTestUnit.ForClass(CharacterClass.Warrior), new HexCoordinate(1, 0),
                 FindThresholdSeed(expectedCritical, expectedNegation),
                 out HexCharacter attacker, out HexCharacter target, targetTraits: _negationTraits);
 
@@ -112,8 +112,8 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void DirectionalNegationTraitStillRollsWhenDefenseAlreadyReducesDamageToZero()
         {
-            BattleTestUnit stats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, 0);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Warrior, 100, 3, 2, 1, 0,
+            BattleTestUnit stats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, 0);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Warrior, 100, 3, 2, 1, 0,
                 physicalDefense: 100);
             BattleSimulation simulation = CreateClassBattle(stats, targetStats, new HexCoordinate(1, 0),
                 FindThresholdSeed(true, false), out HexCharacter attacker, out HexCharacter target,
@@ -143,9 +143,9 @@ namespace RaggedBanner.Combat.Tests
         public void RearCriticalTraitForcesExactlyOneCriticalIncludingRangedAndUntypedAttacks(
             int attackerQ, int attackerR, AttackAttribute attribute, int criticalChance)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Rogue, 100, 5, 4, 3,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Rogue, 100, 5, 4, 3,
                 criticalChance, attribute);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 0);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 0);
             BattleSimulation simulation = CreateClassBattle(attackerStats, targetStats,
                 new HexCoordinate(attackerQ, attackerR), 7, out HexCharacter attacker, out HexCharacter target,
                 attackerTraits: _rearCriticalTraits);
@@ -169,8 +169,8 @@ namespace RaggedBanner.Combat.Tests
         [TestCase(-3, 3)]
         public void RearCriticalTraitUsesOrdinaryChanceFromFrontAndSide(int attackerQ, int attackerR)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Rogue, 100, 5, 4, 3, 0);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 0);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Rogue, 100, 5, 4, 3, 0);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 0);
             BattleSimulation simulation = CreateClassBattle(attackerStats, targetStats,
                 new HexCoordinate(attackerQ, attackerR), 7, out HexCharacter attacker, out HexCharacter target,
                 attackerTraits: _rearCriticalTraits);
@@ -186,8 +186,8 @@ namespace RaggedBanner.Combat.Tests
         {
             int seed = FindThresholdSeed(true, false);
             BattleSimulation simulation = new BattleSimulation(5, 3, randomSeed: seed);
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Rogue, 100, 5, 4, 3, 50);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 0);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Rogue, 100, 5, 4, 3, 50);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 0);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1), attackerStats,
                 HexDirection.East, out HexCharacter attacker, _rearCriticalTraits), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(2, 1), targetStats,
@@ -209,8 +209,8 @@ namespace RaggedBanner.Combat.Tests
         public void RogueApproachUsesTheCenterLineAndResolvesTraitsAtTheChosenLanding()
         {
             BattleSimulation simulation = new BattleSimulation(6, 5, randomSeed: 7);
-            BattleTestUnit rogueStats = new BattleTestUnit(MercenaryClass.Rogue, 100, 3, 4, 1, 0);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 0);
+            BattleTestUnit rogueStats = new BattleTestUnit(CharacterClass.Rogue, 100, 3, 4, 1, 0);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 0);
             HexCoordinate start = new HexCoordinate(2, 2);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, start, rogueStats,
                 HexDirection.West, out HexCharacter rogue, _rearCriticalTraits), Is.True);
@@ -295,7 +295,7 @@ namespace RaggedBanner.Combat.Tests
         public void OccupiedIntermediateTilesDoNotBlockRangedAttack()
         {
             BattleSimulation simulation = new BattleSimulation(4, 1, randomSeed: 7);
-            BattleTestUnit stats = BattleTestUnit.ForClass(MercenaryClass.Archer);
+            BattleTestUnit stats = BattleTestUnit.ForClass(CharacterClass.Archer);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, stats, HexDirection.East,
                 out HexCharacter archer), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 0), stats,
@@ -355,10 +355,10 @@ namespace RaggedBanner.Combat.Tests
             out HexCharacter archer, out HexCharacter target)
         {
             BattleSimulation simulation = new BattleSimulation(7, 1, randomSeed: 7);
-            Assert.That(simulation.TrySpawnUnit(archerTeam, default, BattleTestUnit.ForClass(MercenaryClass.Archer),
+            Assert.That(simulation.TrySpawnUnit(archerTeam, default, BattleTestUnit.ForClass(CharacterClass.Archer),
                 HexDirection.East, out archer), Is.True);
             BattleTeam targetTeam = archerTeam == BattleTeam.Player ? BattleTeam.Enemy : BattleTeam.Player;
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 0);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 0);
             Assert.That(simulation.TrySpawnUnit(targetTeam, new HexCoordinate(distance, 0), targetStats,
                 HexDirection.West, out target), Is.True);
             BattleTestUtility.StartTurn(simulation, archer.Id);

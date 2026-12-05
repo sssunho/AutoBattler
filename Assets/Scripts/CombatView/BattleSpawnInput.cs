@@ -1,5 +1,5 @@
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Unity
 {
@@ -12,13 +12,13 @@ namespace RaggedBanner.Combat.Unity
         public BattleEquipmentLoadout Equipment { get; }
         public TraitCollection Traits { get; }
         public BattleTraitSettings TraitSettings { get; }
-        public MercenarySpecialization Specialization { get; }
+        public CharacterSpecialization Specialization { get; }
         public HexCoordinate Coordinate { get; }
         public HexDirection Facing { get; }
 
         public BattleSpawnInput(HexCharacterView prefab, BattleTeam team, BattleUnitStats stats,
             HexCoordinate coordinate, HexDirection facing, TraitCollection traits = null,
-            BattleTraitSettings traitSettings = null, MercenarySpecialization specialization = MercenarySpecialization.None,
+            BattleTraitSettings traitSettings = null, CharacterSpecialization specialization = CharacterSpecialization.None,
             SkillSet skills = null, BattleEquipmentLoadout equipment = null)
         {
             Prefab = prefab;

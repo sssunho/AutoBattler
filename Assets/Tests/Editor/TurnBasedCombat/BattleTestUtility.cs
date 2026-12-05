@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -8,7 +8,7 @@ namespace RaggedBanner.Combat.Tests
         public static BattleTestUnit CreateStats(int maxHealth = 10, int attackDamage = 3,
             int movementPerTurn = 2, int attackRange = 1)
         {
-            return new BattleTestUnit(MercenaryClass.Archer, maxHealth, attackDamage, movementPerTurn,
+            return new BattleTestUnit(CharacterClass.Archer, maxHealth, attackDamage, movementPerTurn,
                 attackRange, 0);
         }
 

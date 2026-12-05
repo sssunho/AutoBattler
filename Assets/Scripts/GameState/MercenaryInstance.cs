@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.GameState
 {
@@ -9,7 +9,7 @@ namespace RaggedBanner.GameState
     {
         readonly int _instanceId;
         readonly string _name;
-        readonly MercenaryClass _class;
+        readonly CharacterClass _class;
         readonly Dictionary<string, string> _selectedRewardIds;
         readonly ReadOnlyDictionary<string, string> _selectedRewardView;
         int _currentHP;
@@ -17,12 +17,12 @@ namespace RaggedBanner.GameState
 
         public int InstanceId => _instanceId;
         public string Name => _name;
-        public MercenaryClass Class => _class;
+        public CharacterClass Class => _class;
         public int CurrentHP => _currentHP;
         public string SpecializationId => _specializationId;
         public IReadOnlyDictionary<string, string> SelectedRewardIds => _selectedRewardView;
 
-        internal MercenaryInstance(int instanceId, string name, MercenaryClass unitClass, int currentHP)
+        internal MercenaryInstance(int instanceId, string name, CharacterClass unitClass, int currentHP)
         {
             if (instanceId < 1)
             {
@@ -34,7 +34,7 @@ namespace RaggedBanner.GameState
                 throw new ArgumentException("A mercenary name is required.", nameof(name));
             }
 
-            if (!Enum.IsDefined(typeof(MercenaryClass), unitClass))
+            if (!Enum.IsDefined(typeof(CharacterClass), unitClass))
             {
                 throw new ArgumentOutOfRangeException(nameof(unitClass));
             }

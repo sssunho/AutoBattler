@@ -1,6 +1,6 @@
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -316,7 +316,7 @@ namespace RaggedBanner.Combat.Tests
                     new Trait(TraitType.OpportunityAttack, new TraitSource(TraitSourceKind.Class, 0))
                 })
                 : TraitCollection.Empty;
-            BattleTestUnit stats = new BattleTestUnit(MercenaryClass.Warrior, health, 1, 8, 1, 0,
+            BattleTestUnit stats = new BattleTestUnit(CharacterClass.Warrior, health, 1, 8, 1, 0,
                 physicalDefense: defense, initiative: initiative);
             Assert.That(simulation.TrySpawnUnit(team, new HexCoordinate(q, r), stats, HexDirection.West,
                 out HexCharacter unit, traits), Is.True);

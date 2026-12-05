@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -36,14 +36,14 @@ namespace RaggedBanner.Combat.Tests
             TraitCollection traits = new TraitCollection(new[]
             {
                 new Trait(TraitType.BattleStartInvisibility,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Assassin)),
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Assassin)),
                 new Trait(TraitType.RearGuaranteedCritical, new TraitSource(TraitSourceKind.Class, 0))
             });
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(2, 5),
-                new BattleTestUnit(MercenaryClass.Rogue, 30, 3, 2, 1, 0, initiative: 30),
-                HexDirection.East, out _assassin, traits, specialization: MercenarySpecialization.Assassin), Is.True);
+                new BattleTestUnit(CharacterClass.Rogue, 30, 3, 2, 1, 0, initiative: 30),
+                HexDirection.East, out _assassin, traits, specialization: CharacterSpecialization.Assassin), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(6, 5),
-                new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 2, 1, 0, initiative: 10),
+                new BattleTestUnit(CharacterClass.Warrior, 30, 3, 2, 1, 0, initiative: 10),
                 HexDirection.East, out _target), Is.True);
             Assert.That(_simulation.TryStartBattle(), Is.True);
             SetField(_runner, "_simulation", _simulation);

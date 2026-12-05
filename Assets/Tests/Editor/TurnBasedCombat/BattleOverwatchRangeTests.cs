@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -193,7 +193,7 @@ namespace RaggedBanner.Combat.Tests
         HexCharacter Spawn(BattleTeam team, int q, int r, int initiative)
         {
             Assert.That(_simulation.TrySpawnUnit(team, new HexCoordinate(q, r),
-                new BattleTestUnit(MercenaryClass.Archer, 10, 2, 3, 3, 0, initiative: initiative),
+                new BattleTestUnit(CharacterClass.Archer, 10, 2, 3, 3, 0, initiative: initiative),
                 HexDirection.East, out HexCharacter unit), Is.True);
             return unit;
         }

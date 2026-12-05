@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
-using RaggedBanner.MercenaryData;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.CharacterData;
+using RaggedBanner.Characters;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,7 +19,7 @@ namespace RaggedBanner.Combat.Tests
             return definition;
         }
 
-        public static void SetCatalog(MercenaryDataList data, Action<ScriptableObject> track)
+        public static void SetCatalog(CharacterDatabase data, Action<ScriptableObject> track)
         {
             SkillDefinition[] definitions =
             {
@@ -39,9 +39,9 @@ namespace RaggedBanner.Combat.Tests
             {
                 SerializedProperty entry = classes.GetArrayElementAtIndex(i);
                 ClassDefinition definition = (ClassDefinition)entry.FindPropertyRelative("_value").objectReferenceValue;
-                MercenaryClass unitClass = (MercenaryClass)entry.FindPropertyRelative("_key").intValue;
-                SkillGrant[] grants = unitClass == MercenaryClass.Rogue ? new[] { Grant(definitions[1], 1) }
-                    : unitClass == MercenaryClass.Archer ? new[] { Grant(definitions[2], 1) }
+                CharacterClass unitClass = (CharacterClass)entry.FindPropertyRelative("_key").intValue;
+                SkillGrant[] grants = unitClass == CharacterClass.Rogue ? new[] { Grant(definitions[1], 1) }
+                    : unitClass == CharacterClass.Archer ? new[] { Grant(definitions[2], 1) }
                     : Array.Empty<SkillGrant>();
                 SetField(definition, "_grantedSkills", grants);
             }
@@ -68,9 +68,9 @@ namespace RaggedBanner.Combat.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        public static MercenaryDataList CreateCatalog(Action<ScriptableObject> track)
+        public static CharacterDatabase CreateCatalog(Action<ScriptableObject> track)
         {
-            MercenaryDataList data = ScriptableObject.CreateInstance<MercenaryDataList>();
+            CharacterDatabase data = ScriptableObject.CreateInstance<CharacterDatabase>();
             track(data);
             SerializedObject serialized = new SerializedObject(data);
             SerializedProperty entries = serialized.FindProperty("_classes").FindPropertyRelative("_entries");
@@ -78,21 +78,21 @@ namespace RaggedBanner.Combat.Tests
 
             for (int i = 0; i < 3; i++)
             {
-                MercenaryClass unitClass = (MercenaryClass)i;
+                CharacterClass unitClass = (CharacterClass)i;
                 BattleUnitStats stats = BattleUnitStats.ForClass(unitClass);
                 ClassDefinition definition = ScriptableObject.CreateInstance<ClassDefinition>();
                 track(definition);
                 SetField(definition, "_displayName", unitClass.ToString());
-                SetField(definition, "_basicAttack", CreateBasicAttack(track, range: unitClass == MercenaryClass.Archer ? 3 : 1));
-                SerializedObject classData = new SerializedObject(definition);
-                SerializedProperty baseStats = classData.FindProperty("_baseStats");
+                SetField(definition, "_basicAttack", CreateBasicAttack(track, range: unitClass == CharacterClass.Archer ? 3 : 1));
+                SerializedObject serializedDefinition = new SerializedObject(definition);
+                SerializedProperty baseStats = serializedDefinition.FindProperty("_baseStats");
                 baseStats.FindPropertyRelative("_maxHP").intValue = stats.MaxHealth;
                 baseStats.FindPropertyRelative("_movement").intValue = stats.MovementPerTurn;
                 baseStats.FindPropertyRelative("_physicalDefense").intValue = stats.PhysicalDefense;
                 baseStats.FindPropertyRelative("_criticalChance").floatValue = stats.CriticalChance / 100f;
-                classData.ApplyModifiedPropertiesWithoutUndo();
-                SetField(definition, "_traits", unitClass == MercenaryClass.Warrior ? new[] { TraitType.OpportunityAttack }
-                    : unitClass == MercenaryClass.Rogue ? new[] { TraitType.RearGuaranteedCritical } : Array.Empty<TraitType>());
+                serializedDefinition.ApplyModifiedPropertiesWithoutUndo();
+                SetField(definition, "_traits", unitClass == CharacterClass.Warrior ? new[] { TraitType.OpportunityAttack }
+                    : unitClass == CharacterClass.Rogue ? new[] { TraitType.RearGuaranteedCritical } : Array.Empty<TraitType>());
                 SerializedProperty entry = entries.GetArrayElementAtIndex(i);
                 entry.FindPropertyRelative("_key").intValue = i;
                 entry.FindPropertyRelative("_value").objectReferenceValue = definition;

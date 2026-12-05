@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.GameState.Tests
 {
@@ -24,12 +24,12 @@ namespace RaggedBanner.GameState.Tests
         public void RemovedIdsAreNotReusedAndRemainingOrderIsPreserved()
         {
             var state = new MercenaryState(0);
-            MercenaryInstance first = state.AddMercenary("First", MercenaryClass.Warrior, 10);
-            MercenaryInstance second = state.AddMercenary("Second", MercenaryClass.Warrior, 0);
+            MercenaryInstance first = state.AddMercenary("First", CharacterClass.Warrior, 10);
+            MercenaryInstance second = state.AddMercenary("Second", CharacterClass.Warrior, 0);
 
             Assert.That(state.TryRemoveMercenary(first.InstanceId), Is.True);
             Assert.That(state.TryRemoveMercenary(first.InstanceId), Is.False);
-            MercenaryInstance third = state.AddMercenary("Third", MercenaryClass.Rogue, 8);
+            MercenaryInstance third = state.AddMercenary("Third", CharacterClass.Rogue, 8);
 
             Assert.That(first.InstanceId, Is.EqualTo(1));
             Assert.That(second.InstanceId, Is.EqualTo(2));
@@ -43,10 +43,10 @@ namespace RaggedBanner.GameState.Tests
         {
             var state = new MercenaryState(0);
 
-            Assert.Throws<ArgumentException>(() => state.AddMercenary(null, MercenaryClass.Warrior, 10));
-            Assert.Throws<ArgumentException>(() => state.AddMercenary(" ", MercenaryClass.Warrior, 10));
-            Assert.Throws<ArgumentOutOfRangeException>(() => state.AddMercenary("Name", (MercenaryClass)100, 10));
-            Assert.Throws<ArgumentOutOfRangeException>(() => state.AddMercenary("Name", MercenaryClass.Warrior, -1));
+            Assert.Throws<ArgumentException>(() => state.AddMercenary(null, CharacterClass.Warrior, 10));
+            Assert.Throws<ArgumentException>(() => state.AddMercenary(" ", CharacterClass.Warrior, 10));
+            Assert.Throws<ArgumentOutOfRangeException>(() => state.AddMercenary("Name", (CharacterClass)100, 10));
+            Assert.Throws<ArgumentOutOfRangeException>(() => state.AddMercenary("Name", CharacterClass.Warrior, -1));
             Assert.Throws<ArgumentOutOfRangeException>(() => state.TryRemoveMercenary(0));
             Assert.That(state.Mercenaries, Is.Empty);
             Assert.That(state.NextInstanceId, Is.EqualTo(1));
@@ -60,11 +60,11 @@ namespace RaggedBanner.GameState.Tests
             Assert.That(nextId, Is.Not.Null);
             nextId.SetValue(state, int.MaxValue - 1);
 
-            MercenaryInstance last = state.AddMercenary("Last", MercenaryClass.Archer, 8);
+            MercenaryInstance last = state.AddMercenary("Last", CharacterClass.Archer, 8);
 
             Assert.That(last.InstanceId, Is.EqualTo(int.MaxValue - 1));
             Assert.That(state.NextInstanceId, Is.EqualTo(int.MaxValue));
-            Assert.Throws<OverflowException>(() => state.AddMercenary("Overflow", MercenaryClass.Archer, 8));
+            Assert.Throws<OverflowException>(() => state.AddMercenary("Overflow", CharacterClass.Archer, 8));
             Assert.That(state.Mercenaries, Is.EqualTo(new[] { last }));
             Assert.That(state.NextInstanceId, Is.EqualTo(int.MaxValue));
         }
@@ -85,8 +85,8 @@ namespace RaggedBanner.GameState.Tests
         public void SharedProgressDoesNotResetZeroHpOrIndividualSelections()
         {
             var state = new MercenaryState(0);
-            MercenaryInstance first = state.AddMercenary("First", MercenaryClass.Warrior, 10);
-            MercenaryInstance second = state.AddMercenary("Second", MercenaryClass.Warrior, 4);
+            MercenaryInstance first = state.AddMercenary("First", CharacterClass.Warrior, 10);
+            MercenaryInstance second = state.AddMercenary("Second", CharacterClass.Warrior, 4);
             first.SelectSpecialization("guardian");
             first.SetSelectedReward("level-3", "sturdy");
             first.SetCurrentHP(0);
@@ -110,7 +110,7 @@ namespace RaggedBanner.GameState.Tests
         public void SpecializationRemainsFixedAndRewardRecordsCanBeReplaced()
         {
             var state = new MercenaryState(0);
-            MercenaryInstance mercenary = state.AddMercenary("Name", MercenaryClass.Warrior, 10);
+            MercenaryInstance mercenary = state.AddMercenary("Name", CharacterClass.Warrior, 10);
 
             mercenary.SelectSpecialization("guardian");
             mercenary.SetSelectedReward("slot", "reward-a");
@@ -131,7 +131,7 @@ namespace RaggedBanner.GameState.Tests
         public void EmptySelectionIdsAreRejectedWithoutRecordingSelections(string invalidId)
         {
             var state = new MercenaryState(0);
-            MercenaryInstance mercenary = state.AddMercenary("Name", MercenaryClass.Warrior, 10);
+            MercenaryInstance mercenary = state.AddMercenary("Name", CharacterClass.Warrior, 10);
 
             Assert.Throws<ArgumentException>(() => mercenary.SelectSpecialization(invalidId));
             Assert.Throws<ArgumentException>(() => mercenary.SetSelectedReward(invalidId, "reward"));
@@ -144,7 +144,7 @@ namespace RaggedBanner.GameState.Tests
         public void RosterAndRewardViewsRejectCollectionMutation()
         {
             var state = new MercenaryState(0);
-            MercenaryInstance mercenary = state.AddMercenary("Name", MercenaryClass.Rogue, 8);
+            MercenaryInstance mercenary = state.AddMercenary("Name", CharacterClass.Rogue, 8);
             var roster = (IList<MercenaryInstance>)state.Mercenaries;
             var rewards = (IDictionary<string, string>)mercenary.SelectedRewardIds;
 

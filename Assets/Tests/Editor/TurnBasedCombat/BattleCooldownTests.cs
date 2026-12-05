@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -157,9 +157,9 @@ namespace RaggedBanner.Combat.Tests
                 new BattleSkillDefinition(SkillType.AssassinLeap, SkillTargetType.Unit, SkillRangeSource.Own, 1, 4, 3, cooldownTurns: cooldown),
                 new BattleSkillDefinition(SkillType.Overwatch, SkillTargetType.Direction, SkillRangeSource.BasicAttack, 0, 0, 2, cooldownTurns: cooldown));
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(0, 2),
-                new BattleUnitStats(MercenaryClass.Archer, 30, 4, 0, initiative: 20), HexDirection.East, out actor, skills: skills), Is.True);
+                new BattleUnitStats(CharacterClass.Archer, 30, 4, 0, initiative: 20), HexDirection.East, out actor, skills: skills), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(4, 2),
-                new BattleUnitStats(MercenaryClass.Warrior, 30, 4, 0), HexDirection.East, out target, skills: skills), Is.True);
+                new BattleUnitStats(CharacterClass.Warrior, 30, 4, 0), HexDirection.East, out target, skills: skills), Is.True);
             Assert.That(battle.TryStartBattle(), Is.True);
             Assert.That(battle.CurrentUnitId, Is.EqualTo(actor.Id));
             return battle;

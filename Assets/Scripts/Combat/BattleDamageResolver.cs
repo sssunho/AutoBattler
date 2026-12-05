@@ -1,5 +1,5 @@
 using System;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat
 {

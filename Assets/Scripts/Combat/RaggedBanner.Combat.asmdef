@@ -2,7 +2,7 @@
   "name": "RaggedBanner.Combat",
   "rootNamespace": "RaggedBanner.Combat",
   "references": [
-    "RaggedBanner.Mercenaries",
+    "RaggedBanner.Characters",
     "RaggedBanner.HexGrid"
   ],
   "includePlatforms": [],

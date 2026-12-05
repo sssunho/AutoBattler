@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -43,11 +43,11 @@ namespace RaggedBanner.Combat.Tests
             TraitCollection traits = new TraitCollection(new[]
             {
                 new Trait(TraitType.SkillMovementRecovery,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Pioneer))
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Pioneer))
             });
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 2),
                 Stats(30), HexDirection.West, out _pioneer, traits,
-                specialization: MercenarySpecialization.Pioneer), Is.True);
+                specialization: CharacterSpecialization.Pioneer), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(5, 2),
                 Stats(10), HexDirection.East, out _target), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 4),
@@ -213,7 +213,7 @@ namespace RaggedBanner.Combat.Tests
 
         static BattleTestUnit Stats(int initiative)
         {
-            return new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 2, 1, 0, initiative: initiative);
+            return new BattleTestUnit(CharacterClass.Warrior, 30, 3, 2, 1, 0, initiative: initiative);
         }
 
         GameObject CreateObject(string name)

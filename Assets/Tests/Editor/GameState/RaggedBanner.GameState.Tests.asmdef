@@ -3,7 +3,7 @@
   "rootNamespace": "RaggedBanner.GameState.Tests",
   "references": [
     "RaggedBanner.GameState",
-    "RaggedBanner.Mercenaries"
+    "RaggedBanner.Characters"
   ],
   "includePlatforms": [
     "Editor"

@@ -1,5 +1,5 @@
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat
 {
@@ -31,7 +31,7 @@ namespace RaggedBanner.Combat
         public BattleEquipmentLoadout Equipment { get; }
         public TraitCollection Traits { get; }
         public BattleTraitSettings TraitSettings { get; }
-        public MercenarySpecialization Specialization { get; }
+        public CharacterSpecialization Specialization { get; }
         public int MaxHealth => Stats.MaxHealth;
         public HexDirection Facing => _facing;
         public HexCoordinate Coordinate => _coordinate;
@@ -48,7 +48,7 @@ namespace RaggedBanner.Combat
 
         internal HexCharacter(int id, BattleTeam team, HexCoordinate coordinate, BattleRules rules,
             BattleUnitStats stats, HexDirection facing, TraitCollection traits, BattleTraitSettings traitSettings,
-            MercenarySpecialization specialization = MercenarySpecialization.None, SkillSet skills = null,
+            CharacterSpecialization specialization = CharacterSpecialization.None, SkillSet skills = null,
             BattleEquipmentLoadout equipment = null)
         {
             Id = id;

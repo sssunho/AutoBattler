@@ -1,20 +1,20 @@
 using System;
 using System.Collections.Generic;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
     static class BattleTestSkills
     {
-        public static SkillSet ForClass(MercenaryClass unitClass,
-            MercenarySpecialization specialization = MercenarySpecialization.None,
+        public static SkillSet ForClass(CharacterClass unitClass,
+            CharacterSpecialization specialization = CharacterSpecialization.None,
             BattleSkillDefinition basicAttack = null, IReadOnlyList<BattleSkillDefinition> definitions = null)
         {
-            if ((uint)unitClass > (uint)MercenaryClass.Archer
-                || (uint)specialization > (uint)MercenarySpecialization.SpiritArcher
-                || specialization == MercenarySpecialization.Pioneer && unitClass != MercenaryClass.Warrior
-                || specialization == MercenarySpecialization.Assassin && unitClass != MercenaryClass.Rogue
-                || specialization == MercenarySpecialization.SpiritArcher && unitClass != MercenaryClass.Archer)
+            if ((uint)unitClass > (uint)CharacterClass.Archer
+                || (uint)specialization > (uint)CharacterSpecialization.SpiritArcher
+                || specialization == CharacterSpecialization.Pioneer && unitClass != CharacterClass.Warrior
+                || specialization == CharacterSpecialization.Assassin && unitClass != CharacterClass.Rogue
+                || specialization == CharacterSpecialization.SpiritArcher && unitClass != CharacterClass.Archer)
             {
                 throw new ArgumentOutOfRangeException(nameof(unitClass));
             }
@@ -27,25 +27,25 @@ namespace RaggedBanner.Combat.Tests
             List<BattleSkillDefinition> granted = new List<BattleSkillDefinition>(5)
             {
                 basicAttack ?? new BattleSkillDefinition(SkillType.BasicAttack, SkillTargetType.Unit,
-                    SkillRangeSource.Own, 1, unitClass == MercenaryClass.Archer ? 3 : 1, 2, damage: 3)
+                    SkillRangeSource.Own, 1, unitClass == CharacterClass.Archer ? 3 : 1, 2, damage: 3)
             };
             granted.Add(Resolve(SkillType.Stealth, definitions));
 
-            if (unitClass == MercenaryClass.Rogue)
+            if (unitClass == CharacterClass.Rogue)
             {
                 granted.Add(Resolve(SkillType.Ambush, definitions));
             }
-            else if (unitClass == MercenaryClass.Archer)
+            else if (unitClass == CharacterClass.Archer)
             {
                 granted.Add(Resolve(SkillType.Overwatch, definitions));
             }
 
-            if (specialization == MercenarySpecialization.Pioneer)
+            if (specialization == CharacterSpecialization.Pioneer)
             {
                 granted.Add(Resolve(SkillType.PullSelf, definitions));
                 granted.Add(Resolve(SkillType.PullTarget, definitions));
             }
-            else if (specialization == MercenarySpecialization.Assassin)
+            else if (specialization == CharacterSpecialization.Assassin)
             {
                 granted.Add(Resolve(SkillType.Invisibility, definitions));
                 granted.Add(Resolve(SkillType.AssassinLeap, definitions));

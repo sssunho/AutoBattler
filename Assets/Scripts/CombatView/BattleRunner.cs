@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
 using UnityEngine;
-using RaggedBanner.Mercenaries;
-using RaggedBanner.MercenaryData;
+using UnityEngine.Serialization;
+using RaggedBanner.CharacterData;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Unity
 {
@@ -20,8 +21,8 @@ namespace RaggedBanner.Combat.Unity
         [SerializeField]
         BattleUnitRegistration[] _initialUnits = new BattleUnitRegistration[0];
 
-        [SerializeField]
-        MercenaryDataList _classData;
+        [SerializeField, FormerlySerializedAs("_classData")]
+        CharacterDatabase _characterDatabase;
 
         [SerializeField]
         Transform _unitViewRoot;
@@ -330,7 +331,7 @@ namespace RaggedBanner.Combat.Unity
                 if (input == null || input.Prefab == null || !input.Prefab.enabled
                     || !input.Prefab.gameObject.activeSelf || input.Prefab.IsInitialized || input.Stats == null || input.Skills == null
                     || (input.Team != BattleTeam.Player && input.Team != BattleTeam.Enemy)
-                    || !MercenarySpecializationRules.IsCompatible(input.Stats.UnitClass, input.Specialization)
+                    || !SpecializationRules.IsCompatible(input.Stats.UnitClass, input.Specialization)
                     || (uint)input.Facing >= 6 || !mapView.IsValid(input.Coordinate))
                 {
                     error = $"Battle participant {i} has an invalid prefab, stats, specialization, team, coordinate, or facing.";
@@ -513,7 +514,7 @@ namespace RaggedBanner.Combat.Unity
             return true;
         }
 
-        public bool TryRegisterCharacter(HexCharacterView view, BattleTeam team, MercenaryClass unitClass, out int unitId)
+        public bool TryRegisterCharacter(HexCharacterView view, BattleTeam team, CharacterClass unitClass, out int unitId)
         {
             unitId = 0;
 
@@ -532,7 +533,7 @@ namespace RaggedBanner.Combat.Unity
             return TryRegisterAt(view, team, unitClass, coordinate, false, out unitId);
         }
 
-        public bool TrySpawnCharacter(HexCharacterView prefab, BattleTeam team, MercenaryClass unitClass,
+        public bool TrySpawnCharacter(HexCharacterView prefab, BattleTeam team, CharacterClass unitClass,
             HexCoordinate coordinate, out int unitId)
         {
             unitId = 0;
@@ -1056,24 +1057,24 @@ namespace RaggedBanner.Combat.Unity
             }
         }
 
-        bool TryRegisterAt(HexCharacterView view, BattleTeam team, MercenaryClass unitClass,
+        bool TryRegisterAt(HexCharacterView view, BattleTeam team, CharacterClass unitClass,
             HexCoordinate coordinate, bool spawned, out int unitId)
         {
             unitId = 0;
 
-            if (unitClass < MercenaryClass.Warrior || unitClass > MercenaryClass.Archer
+            if (unitClass < CharacterClass.Warrior || unitClass > CharacterClass.Archer
                 || !view.TryGetInitialFacing(_mapView, out HexDirection facing)
-                || _classData == null || !_classData.Validate(out _)
-                || !_classData.TryCreateSkillSet(unitClass, MercenarySpecialization.None, out SkillSet skills, out _))
+                || _characterDatabase == null || !_characterDatabase.Validate(out _)
+                || !_characterDatabase.TryCreateSkillSet(unitClass, CharacterSpecialization.None, out SkillSet skills, out _))
             {
                 return false;
             }
 
             TraitCollection traits = TraitCollection.Empty;
 
-            if (unitClass == MercenaryClass.Warrior || unitClass == MercenaryClass.Rogue)
+            if (unitClass == CharacterClass.Warrior || unitClass == CharacterClass.Rogue)
             {
-                TraitType traitType = unitClass == MercenaryClass.Warrior
+                TraitType traitType = unitClass == CharacterClass.Warrior
                     ? TraitType.OpportunityAttack : TraitType.RearGuaranteedCritical;
                 traits = new TraitCollection(new[]
                 {
@@ -1088,7 +1089,7 @@ namespace RaggedBanner.Combat.Unity
         bool TryRegisterAt(HexCharacterView view, BattleTeam team, BattleUnitStats stats,
             HexCoordinate coordinate, HexDirection facing, bool spawned, out int unitId,
             TraitCollection traits = null, BattleTraitSettings traitSettings = null,
-            MercenarySpecialization specialization = MercenarySpecialization.None, SkillSet skills = null,
+            CharacterSpecialization specialization = CharacterSpecialization.None, SkillSet skills = null,
             BattleEquipmentLoadout equipment = null)
         {
             unitId = 0;

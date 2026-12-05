@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -185,13 +185,13 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = new BattleSimulation(_map.Width, _map.Height, randomSeed: 8);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1),
-                new BattleTestUnit(MercenaryClass.Warrior, 1, 1, 3, 1, 0, initiative: 30),
+                new BattleTestUnit(CharacterClass.Warrior, 1, 1, 3, 1, 0, initiative: 30),
                 HexDirection.East, out HexCharacter first), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(4, 1),
-                new BattleTestUnit(MercenaryClass.Warrior, 1, 1, 3, 1, 0, initiative: 20),
+                new BattleTestUnit(CharacterClass.Warrior, 1, 1, 3, 1, 0, initiative: 20),
                 HexDirection.West, out HexCharacter second), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 2),
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 1, 3, 1, 0, initiative: 10),
+                new BattleTestUnit(CharacterClass.Warrior, 10, 1, 3, 1, 0, initiative: 10),
                 HexDirection.East, out _), Is.True);
             Assert.That(battle.TryStartBattle(), Is.True);
             SetField(_runner, "_simulation", battle);
@@ -230,10 +230,10 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(_map.Width, _map.Height, randomSeed: 8);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1),
-                new BattleTestUnit(MercenaryClass.Archer, 10, 2, 3, 3, 0, initiative: 20),
+                new BattleTestUnit(CharacterClass.Archer, 10, 2, 3, 3, 0, initiative: 20),
                 HexDirection.East, out _player), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(2, 1),
-                new BattleTestUnit(MercenaryClass.Warrior, 10, 2, 3, 1, 0),
+                new BattleTestUnit(CharacterClass.Warrior, 10, 2, 3, 1, 0),
                 HexDirection.West, out _enemy), Is.True);
             Assert.That(simulation.TryStartBattle(), Is.True);
             return simulation;

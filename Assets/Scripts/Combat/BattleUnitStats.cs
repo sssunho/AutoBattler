@@ -1,11 +1,11 @@
 using System;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat
 {
     public sealed class BattleUnitStats
     {
-        public MercenaryClass UnitClass { get; }
+        public CharacterClass UnitClass { get; }
         public int MaxHealth { get; }
         public int MovementPerTurn { get; }
         public int Initiative { get; }
@@ -16,12 +16,12 @@ namespace RaggedBanner.Combat
         public int ElectricityDefense { get; }
         public int PoisonDefense { get; }
 
-        public BattleUnitStats(MercenaryClass unitClass, int maxHealth, int movementPerTurn, int criticalChance,
+        public BattleUnitStats(CharacterClass unitClass, int maxHealth, int movementPerTurn, int criticalChance,
             int physicalDefense = 0,
             int waterDefense = 0, int fireDefense = 0, int electricityDefense = 0, int poisonDefense = 0,
             int initiative = 0)
         {
-            if ((uint)unitClass > (uint)MercenaryClass.Archer)
+            if ((uint)unitClass > (uint)CharacterClass.Archer)
             {
                 throw new ArgumentOutOfRangeException(nameof(unitClass));
             }
@@ -83,15 +83,15 @@ namespace RaggedBanner.Combat
             PoisonDefense = poisonDefense;
         }
 
-        public static BattleUnitStats ForClass(MercenaryClass unitClass)
+        public static BattleUnitStats ForClass(CharacterClass unitClass)
         {
             switch (unitClass)
             {
-                case MercenaryClass.Warrior:
+                case CharacterClass.Warrior:
                     return new BattleUnitStats(unitClass, 10, 2, 5, physicalDefense: 1);
-                case MercenaryClass.Rogue:
+                case CharacterClass.Rogue:
                     return new BattleUnitStats(unitClass, 8, 4, 15);
-                case MercenaryClass.Archer:
+                case CharacterClass.Archer:
                     return new BattleUnitStats(unitClass, 8, 2, 10);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(unitClass));

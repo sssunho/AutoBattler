@@ -1,0 +1,26 @@
+{
+  "name": "RaggedBanner.CharacterData.Tests",
+  "rootNamespace": "RaggedBanner.CharacterData.Tests",
+  "references": [
+    "RaggedBanner.CharacterData",
+    "RaggedBanner.Characters",
+    "RaggedBanner.Combat",
+    "RaggedBanner.Serialization"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

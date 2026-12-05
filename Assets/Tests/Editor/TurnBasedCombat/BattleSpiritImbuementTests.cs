@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -148,11 +148,11 @@ namespace RaggedBanner.Combat.Tests
             BattleSkillDefinition basic = new BattleSkillDefinition(SkillType.BasicAttack, SkillTargetType.Unit, SkillRangeSource.Own, 1, 6, 2, damage: 3);
             SkillSet skills = new SkillSet(basic, new BattleSkillDefinition(SkillType.SpiritImbuement, SkillTargetType.Self, SkillRangeSource.Own, 0, 0, 0), new BattleSkillDefinition(SkillType.Overwatch, SkillTargetType.Direction, SkillRangeSource.BasicAttack, 0, 0, 2));
             TraitCollection traits = new TraitCollection(new[] { new Trait(TraitType.FourElementBasicAttack, new TraitSource(TraitSourceKind.Specialization, 3)) });
-            Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(0, 1), new BattleUnitStats(MercenaryClass.Archer, 20, 3, 0, initiative: 20), HexDirection.East, out actor, traits, skills: skills), Is.True);
-            Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(3, 1), new BattleUnitStats(MercenaryClass.Warrior, 20, 3, 0, fireDefense: 1, electricityDefense: 1), HexDirection.West, out target, skills: new SkillSet(basic)), Is.True);
+            Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(0, 1), new BattleUnitStats(CharacterClass.Archer, 20, 3, 0, initiative: 20), HexDirection.East, out actor, traits, skills: skills), Is.True);
+            Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(3, 1), new BattleUnitStats(CharacterClass.Warrior, 20, 3, 0, fireDefense: 1, electricityDefense: 1), HexDirection.West, out target, skills: new SkillSet(basic)), Is.True);
             if (intermediate)
             {
-                Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 1), new BattleUnitStats(MercenaryClass.Warrior, 1, 3, 0), HexDirection.West, out _, skills: new SkillSet(basic)), Is.True);
+                Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 1), new BattleUnitStats(CharacterClass.Warrior, 1, 3, 0), HexDirection.West, out _, skills: new SkillSet(basic)), Is.True);
             }
             Assert.That(battle.TryStartBattle(), Is.True);
             Assert.That(battle.CurrentUnitId, Is.EqualTo(actor.Id));

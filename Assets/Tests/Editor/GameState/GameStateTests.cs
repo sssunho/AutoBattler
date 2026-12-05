@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.GameState.Tests
 {
@@ -31,7 +31,7 @@ namespace RaggedBanner.GameState.Tests
             Assert.That(first.BlessingState.UsedConditionIds, Is.Empty);
             Assert.That(first.Chronicle, Is.Empty);
 
-            first.MercenaryState.AddMercenary("First", MercenaryClass.Warrior, 0);
+            first.MercenaryState.AddMercenary("First", CharacterClass.Warrior, 0);
             first.BlessingState.TryRecordAcquisition("god", "condition");
             first.EventState.RevealGoal("extra-goal");
             first.ExplorationState.RecordVisit(new LocationKey(1, 2));

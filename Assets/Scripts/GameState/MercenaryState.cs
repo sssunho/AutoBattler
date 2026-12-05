@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.GameState
 {
@@ -32,7 +32,7 @@ namespace RaggedBanner.GameState
             _nextInstanceId = 1;
         }
 
-        public MercenaryInstance AddMercenary(string name, MercenaryClass unitClass, int currentHP)
+        public MercenaryInstance AddMercenary(string name, CharacterClass unitClass, int currentHP)
         {
             int nextInstanceId = checked(_nextInstanceId + 1);
             var mercenary = new MercenaryInstance(_nextInstanceId, name, unitClass, currentHP);

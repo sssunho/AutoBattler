@@ -1,7 +1,7 @@
 using System;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -10,7 +10,7 @@ namespace RaggedBanner.Combat.Tests
         public BattleUnitStats Stats { get; }
         public BattleSkillDefinition BasicAttack { get; }
 
-        public BattleTestUnit(MercenaryClass unitClass, int maxHealth, int attackDamage,
+        public BattleTestUnit(CharacterClass unitClass, int maxHealth, int attackDamage,
             int movementPerTurn, int attackRange, int criticalChance,
             AttackAttribute attackAttribute = AttackAttribute.Physical, int physicalDefense = 0,
             int waterDefense = 0, int fireDefense = 0, int electricityDefense = 0, int poisonDefense = 0,
@@ -28,12 +28,12 @@ namespace RaggedBanner.Combat.Tests
             BasicAttack = basicAttack;
         }
 
-        public static BattleTestUnit ForClass(MercenaryClass unitClass)
+        public static BattleTestUnit ForClass(CharacterClass unitClass)
         {
             return new BattleTestUnit(BattleUnitStats.ForClass(unitClass), BattleTestSkills.ForClass(unitClass).BasicAttack);
         }
 
-        public SkillSet CreateSkills(MercenarySpecialization specialization = MercenarySpecialization.None)
+        public SkillSet CreateSkills(CharacterSpecialization specialization = CharacterSpecialization.None)
         {
             try
             {
@@ -51,7 +51,7 @@ namespace RaggedBanner.Combat.Tests
         public static bool TrySpawnUnit(this BattleSimulation simulation, BattleTeam team,
             HexCoordinate coordinate, BattleTestUnit definition, HexDirection facing, out HexCharacter unit,
             TraitCollection traits = null, BattleTraitSettings traitSettings = null,
-            MercenarySpecialization specialization = MercenarySpecialization.None)
+            CharacterSpecialization specialization = CharacterSpecialization.None)
         {
             return simulation.TrySpawnUnit(team, coordinate, definition.Stats, facing, out unit,
                 traits, traitSettings, specialization, definition.CreateSkills(specialization));
@@ -60,7 +60,7 @@ namespace RaggedBanner.Combat.Tests
         public static BattleSpawnInput CreateSpawnInput(HexCharacterView prefab, BattleTeam team,
             BattleTestUnit definition, HexCoordinate coordinate, HexDirection facing,
             TraitCollection traits = null, BattleTraitSettings traitSettings = null,
-            MercenarySpecialization specialization = MercenarySpecialization.None)
+            CharacterSpecialization specialization = CharacterSpecialization.None)
         {
             return new BattleSpawnInput(prefab, team, definition.Stats, coordinate, facing,
                 traits, traitSettings, specialization, definition.CreateSkills(specialization));
@@ -69,7 +69,7 @@ namespace RaggedBanner.Combat.Tests
         public static BattleSpawnInput CreateSpawnInput(HexCharacterView prefab, BattleTeam team,
             BattleUnitStats stats, HexCoordinate coordinate, HexDirection facing,
             TraitCollection traits = null, BattleTraitSettings traitSettings = null,
-            MercenarySpecialization specialization = MercenarySpecialization.None, SkillSet skills = null)
+            CharacterSpecialization specialization = CharacterSpecialization.None, SkillSet skills = null)
         {
             return new BattleSpawnInput(prefab, team, stats, coordinate, facing,
                 traits, traitSettings, specialization, skills);

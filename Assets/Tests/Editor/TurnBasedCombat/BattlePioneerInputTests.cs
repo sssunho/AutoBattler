@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -48,13 +48,13 @@ namespace RaggedBanner.Combat.Tests
             _simulation = new BattleSimulation(_map.Width, _map.Height,
                 new BattleRules(startingActionPoints: 4), 7);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(2, 2),
-                new BattleTestUnit(MercenaryClass.Warrior, 20, 3, 5, 1, 0, initiative: 10),
+                new BattleTestUnit(CharacterClass.Warrior, 20, 3, 5, 1, 0, initiative: 10),
                 HexDirection.East, out _pioneer,
                 new TraitCollection(new[] { new Trait(TraitType.SkillMovementRecovery,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Pioneer)) }),
-                specialization: MercenarySpecialization.Pioneer), Is.True);
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Pioneer)) }),
+                specialization: CharacterSpecialization.Pioneer), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(5, 2),
-                new BattleTestUnit(MercenaryClass.Warrior, 20, 2, 3, 1, 0),
+                new BattleTestUnit(CharacterClass.Warrior, 20, 2, 3, 1, 0),
                 HexDirection.East, out _enemy), Is.True);
             Assert.That(_simulation.TryStartBattle(), Is.True);
             SetField(_runner, "_simulation", _simulation);

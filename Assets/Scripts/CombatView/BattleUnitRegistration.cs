@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Unity
 {
@@ -14,10 +14,10 @@ namespace RaggedBanner.Combat.Unity
         BattleTeam _team;
 
         [SerializeField]
-        MercenaryClass _unitClass;
+        CharacterClass _unitClass;
 
         public HexCharacterView View => _view;
         public BattleTeam Team => _team;
-        public MercenaryClass UnitClass => _unitClass;
+        public CharacterClass UnitClass => _unitClass;
     }
 }

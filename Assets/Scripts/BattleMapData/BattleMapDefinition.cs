@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using RaggedBanner.Combat;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.BattleMaps
@@ -133,7 +133,7 @@ namespace RaggedBanner.BattleMaps
                     return false;
                 }
 
-                if (unit.UnitClass < MercenaryClass.Warrior || unit.UnitClass > MercenaryClass.Archer)
+                if (unit.UnitClass < CharacterClass.Warrior || unit.UnitClass > CharacterClass.Archer)
                 {
                     error = $"Unit {i + 1} has an invalid class.";
                     return false;

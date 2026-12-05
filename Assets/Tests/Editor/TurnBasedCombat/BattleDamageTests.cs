@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -15,8 +15,8 @@ namespace RaggedBanner.Combat.Tests
         [TestCase(AttackAttribute.Untyped, 8)]
         public void AttackUsesOnlyItsMatchingDefense(AttackAttribute attribute, int expectedDamage)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 20, 8, 2, 3, 0, attribute);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 20, 3, 2, 3, 0,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 20, 8, 2, 3, 0, attribute);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 20, 3, 2, 3, 0,
                 physicalDefense: 1, waterDefense: 2, fireDefense: 3, electricityDefense: 4, poisonDefense: 5);
             BattleSimulation simulation = CreateBattle(attackerStats, targetStats,
                 out HexCharacter attacker, out HexCharacter target);
@@ -47,9 +47,9 @@ namespace RaggedBanner.Combat.Tests
         public void CriticalChanceEndpointsApplyTwoDamageBeforeDefense(
             AttackAttribute attribute, int criticalChance, int expectedDamage)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 20, 5, 2, 3,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 20, 5, 2, 3,
                 criticalChance, attribute);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 20, 3, 2, 3, 0,
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 20, 3, 2, 3, 0,
                 physicalDefense: 2, waterDefense: 2, fireDefense: 2, electricityDefense: 2, poisonDefense: 2);
             BattleSimulation simulation = CreateBattle(attackerStats, targetStats,
                 out HexCharacter attacker, out HexCharacter target);
@@ -70,8 +70,8 @@ namespace RaggedBanner.Combat.Tests
         public void DefenseClampsDamageToZeroAndAttackStillConsumesApAndCompletes(
             int criticalChance, int defense, int expectedDamage)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 20, 5, 2, 3, criticalChance);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 20, 3, 2, 3, 0,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 20, 5, 2, 3, criticalChance);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 20, 3, 2, 3, 0,
                 physicalDefense: defense);
             BattleSimulation simulation = CreateBattle(attackerStats, targetStats,
                 out HexCharacter attacker, out HexCharacter target);
@@ -98,9 +98,9 @@ namespace RaggedBanner.Combat.Tests
         public void UntypedDamageIgnoresEveryDefenseIncludingMaximumValues(
             AttackAttribute attribute, int criticalChance)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 20, 5, 2, 3,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 20, 5, 2, 3,
                 criticalChance, attribute);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 20, 3, 2, 3, 0,
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 20, 3, 2, 3, 0,
                 physicalDefense: int.MaxValue, waterDefense: int.MaxValue, fireDefense: int.MaxValue,
                 electricityDefense: int.MaxValue, poisonDefense: int.MaxValue);
             BattleSimulation simulation = CreateBattle(attackerStats, targetStats,
@@ -118,9 +118,9 @@ namespace RaggedBanner.Combat.Tests
         public void CriticalAdditionUsesWideIntermediateAndActualLossNeverExceedsHealth(
             AttackAttribute attribute, int defense, int health, int expectedDamage)
         {
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 20, int.MaxValue,
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 20, int.MaxValue,
                 2, 3, 100, attribute);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, health, 3, 2, 3, 0,
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, health, 3, 2, 3, 0,
                 physicalDefense: defense);
             BattleSimulation simulation = CreateBattle(attackerStats, targetStats,
                 out HexCharacter attacker, out HexCharacter target);
@@ -144,8 +144,8 @@ namespace RaggedBanner.Combat.Tests
             const int seed = 47;
             BattleRules rules = new BattleRules(startingActionPoints: 8);
             BattleSimulation simulation = new BattleSimulation(4, 2, rules, seed);
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, 37);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 100);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, 37);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 100);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, attackerStats,
                 HexDirection.East, out HexCharacter attacker), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 0), targetStats,
@@ -167,8 +167,8 @@ namespace RaggedBanner.Combat.Tests
         {
             const int seed = 7;
             BattleSimulation simulation = new BattleSimulation(4, 1, new BattleRules(startingActionPoints: 8), seed);
-            BattleTestUnit attackerStats = new BattleTestUnit(MercenaryClass.Archer, 100, 5, 2, 3, 50);
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Archer, 100, 3, 2, 3, 0);
+            BattleTestUnit attackerStats = new BattleTestUnit(CharacterClass.Archer, 100, 5, 2, 3, 50);
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Archer, 100, 3, 2, 3, 0);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, attackerStats,
                 HexDirection.East, out HexCharacter attacker), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 0), targetStats,
@@ -249,7 +249,7 @@ namespace RaggedBanner.Combat.Tests
         static BattleSimulation CreateOrderBattle(out HexCharacter attacker, out HexCharacter target)
         {
             BattleSimulation simulation = new BattleSimulation(4, 1, randomSeed: 31);
-            BattleTestUnit stats = new BattleTestUnit(MercenaryClass.Archer, 1000, 5, 2, 3, 50);
+            BattleTestUnit stats = new BattleTestUnit(CharacterClass.Archer, 1000, 5, 2, 3, 50);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, stats, HexDirection.East, out attacker), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 0), stats,
                 HexDirection.West, out target), Is.True);

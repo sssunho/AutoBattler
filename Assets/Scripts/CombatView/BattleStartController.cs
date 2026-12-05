@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using RaggedBanner.BattleMaps;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
-using RaggedBanner.MercenaryData;
+using RaggedBanner.CharacterData;
+using RaggedBanner.Characters;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RaggedBanner.Combat.Unity
 {
@@ -27,7 +28,7 @@ namespace RaggedBanner.Combat.Unity
         BattleMapDefinition _mapDefinition;
 
         [SerializeField]
-        MercenaryClass[] _party = { MercenaryClass.Warrior, MercenaryClass.Rogue, MercenaryClass.Archer };
+        CharacterClass[] _party = { CharacterClass.Warrior, CharacterClass.Rogue, CharacterClass.Archer };
 
         [SerializeField]
         BattlePartySpecialization[] _partySpecializations = Array.Empty<BattlePartySpecialization>();
@@ -35,11 +36,11 @@ namespace RaggedBanner.Combat.Unity
         [SerializeField]
         BattlePartyEquipment[] _partyEquipment = Array.Empty<BattlePartyEquipment>();
 
-        [SerializeField]
-        MercenaryDataList _classData;
+        [SerializeField, FormerlySerializedAs("_classData")]
+        CharacterDatabase _characterDatabase;
 
         [SerializeField]
-        ClassViewCatalog _classViews;
+        CharacterViewCatalog _characterViews;
 
         [SerializeField]
         int _randomSeed = 12345;
@@ -65,11 +66,11 @@ namespace RaggedBanner.Combat.Unity
         BattleMapSceneSession _session;
         BattleMapDefinition _requestedDefinition;
         readonly List<HexCoordinate> _requestedBlockedCells = new List<HexCoordinate>();
-        MercenaryClass[] _requestedParty;
+        CharacterClass[] _requestedParty;
         BattlePartySpecialization[] _requestedPartySpecializations;
         BattleEquipmentLoadout[] _requestedEquipment;
-        MercenaryDataList _requestedClassData;
-        ClassViewCatalog _requestedClassViews;
+        CharacterDatabase _requestedCharacterDatabase;
+        CharacterViewCatalog _requestedCharacterViews;
         string _requestedScenePath;
         int _requestedSeed;
         BattleRunner _boundRunner;
@@ -138,10 +139,10 @@ namespace RaggedBanner.Combat.Unity
             _phase = BattleStartPhase.Loading;
 
             if (!ValidateHost(out error)
-                || !BattleMapPreparation.TryValidateConfiguration(_mapDefinition, _party, _classData,
-                    _classViews, _runner.MaxPlayerUnits, out error, _partySpecializations)
+                || !BattleMapPreparation.TryValidateConfiguration(_mapDefinition, _party, _characterDatabase,
+                    _characterViews, _runner.MaxPlayerUnits, out error, _partySpecializations)
                 || !BattlePartyEquipment.TryCapture(_party.Length, _partyEquipment, out _requestedEquipment, out error)
-                || !BattleMapPreparation.TryValidateEquipment(_party, _classData, _requestedEquipment, out error))
+                || !BattleMapPreparation.TryValidateEquipment(_party, _characterDatabase, _requestedEquipment, out error))
             {
                 return false;
             }
@@ -151,11 +152,11 @@ namespace RaggedBanner.Combat.Unity
             BindRunner();
             _requestedDefinition = _mapDefinition;
             _requestedScenePath = _mapDefinition.ScenePath;
-            _requestedParty = (MercenaryClass[])_party.Clone();
+            _requestedParty = (CharacterClass[])_party.Clone();
             _requestedPartySpecializations = _partySpecializations != null
                 ? (BattlePartySpecialization[])_partySpecializations.Clone() : Array.Empty<BattlePartySpecialization>();
-            _requestedClassData = _classData;
-            _requestedClassViews = _classViews;
+            _requestedCharacterDatabase = _characterDatabase;
+            _requestedCharacterViews = _characterViews;
             _requestedSeed = _randomSeed;
             _session = new BattleMapSceneSession(gameObject.scene);
             _session.Ready += OnMapReady;
@@ -229,7 +230,7 @@ namespace RaggedBanner.Combat.Unity
                 }
 
                 if (!BattleMapPreparation.TryPrepare(_requestedDefinition, _requestedParty,
-                    _requestedClassData, _requestedClassViews,
+                    _requestedCharacterDatabase, _requestedCharacterViews,
                     mapView.Width, mapView.Height, _boundRunner.MaxPlayerUnits,
                     out BattleSpawnInput[] inputs, out int skippedCount, out string error, _requestedPartySpecializations,
                     _requestedEquipment))

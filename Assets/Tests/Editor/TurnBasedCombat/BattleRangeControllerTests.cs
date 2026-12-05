@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -250,7 +250,7 @@ namespace RaggedBanner.Combat.Tests
             BattleSimulation simulation = new BattleSimulation(_map.Width, _map.Height,
                 new BattleRules(startingActionPoints: 2), 11);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1),
-                new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 0, 1, 0, initiative: 20, actionPointCost: cost),
+                new BattleTestUnit(CharacterClass.Warrior, 30, 3, 0, 1, 0, initiative: 20, actionPointCost: cost),
                 HexDirection.East, out HexCharacter player), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(2, 1),
                 BattleTestUtility.CreateStats(), HexDirection.West, out _), Is.True);
@@ -498,8 +498,8 @@ namespace RaggedBanner.Combat.Tests
         void BindSkillSimulation(SkillType skill)
         {
             bool rogue = skill == SkillType.AssassinLeap || skill == SkillType.Ambush;
-            MercenaryClass unitClass = rogue ? MercenaryClass.Rogue : MercenaryClass.Warrior;
-            MercenarySpecialization specialization = rogue ? MercenarySpecialization.Assassin : MercenarySpecialization.Pioneer;
+            CharacterClass unitClass = rogue ? CharacterClass.Rogue : CharacterClass.Warrior;
+            CharacterSpecialization specialization = rogue ? CharacterSpecialization.Assassin : CharacterSpecialization.Pioneer;
             BattleSimulation simulation = new BattleSimulation(_map.Width, _map.Height, randomSeed: 11);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(1, 1),
                 new BattleTestUnit(unitClass, 20, 3, 3, 3, 0), HexDirection.East,

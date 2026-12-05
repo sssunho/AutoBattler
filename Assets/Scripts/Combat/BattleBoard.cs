@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat
 {
@@ -117,7 +117,7 @@ namespace RaggedBanner.Combat
         internal bool TryAdd(int id, BattleTeam team, HexCoordinate coordinate, BattleRules rules,
             BattleUnitStats stats, HexDirection facing, TraitCollection traits,
             BattleTraitSettings traitSettings, out HexCharacter unit,
-            MercenarySpecialization specialization = MercenarySpecialization.None, SkillSet skills = null,
+            CharacterSpecialization specialization = CharacterSpecialization.None, SkillSet skills = null,
             BattleEquipmentLoadout equipment = null)
         {
             unit = null;

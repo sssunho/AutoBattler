@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -43,7 +43,7 @@ namespace RaggedBanner.Combat.Tests
             _status = CreateObject("Status").AddComponent<BattleStatusView>();
             SetField(_status, "_runner", _runner);
             SetField(_status, "_endTurnButton", _endTurnButton);
-            InitializeBattle(MercenaryClass.Archer, 4);
+            InitializeBattle(CharacterClass.Archer, 4);
         }
 
         [TearDown]
@@ -106,10 +106,10 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(_runner.TryEndTurn(_archer.Id), Is.True);
         }
 
-        [TestCase(MercenaryClass.Warrior, 4)]
-        [TestCase(MercenaryClass.Rogue, 4)]
-        [TestCase(MercenaryClass.Archer, 1)]
-        public void UnsupportedClassOrInsufficientApCannotStartSelection(MercenaryClass unitClass, int actionPoints)
+        [TestCase(CharacterClass.Warrior, 4)]
+        [TestCase(CharacterClass.Rogue, 4)]
+        [TestCase(CharacterClass.Archer, 1)]
+        public void UnsupportedClassOrInsufficientApCannotStartSelection(CharacterClass unitClass, int actionPoints)
         {
             InitializeBattle(unitClass, actionPoints);
             Assert.That(_input.TryBeginOverwatchSelection(), Is.False);
@@ -266,7 +266,7 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(preview.Direction, Is.EqualTo(HexDirection.West));
         }
 
-        void InitializeBattle(MercenaryClass unitClass, int actionPoints)
+        void InitializeBattle(CharacterClass unitClass, int actionPoints)
         {
             if (_runner.IsInitialized)
             {
@@ -279,7 +279,7 @@ namespace RaggedBanner.Combat.Tests
                 new BattleTestUnit(unitClass, 20, 2, 3, 3, 0, initiative: 10),
                 HexDirection.East, out _archer), Is.True);
             Assert.That(_simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(4, 2),
-                new BattleTestUnit(MercenaryClass.Warrior, 20, 2, 3, 1, 0),
+                new BattleTestUnit(CharacterClass.Warrior, 20, 2, 3, 1, 0),
                 HexDirection.West, out _enemy), Is.True);
             Assert.That(_simulation.TryStartBattle(), Is.True);
             SetField(_runner, "_simulation", _simulation);

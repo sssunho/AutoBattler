@@ -1,5 +1,5 @@
 using System;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Unity
@@ -11,12 +11,12 @@ namespace RaggedBanner.Combat.Unity
         int _partyIndex;
 
         [SerializeField]
-        MercenarySpecialization _specialization;
+        CharacterSpecialization _specialization;
 
         public int PartyIndex => _partyIndex;
-        public MercenarySpecialization Specialization => _specialization;
+        public CharacterSpecialization Specialization => _specialization;
 
-        public BattlePartySpecialization(int partyIndex, MercenarySpecialization specialization)
+        public BattlePartySpecialization(int partyIndex, CharacterSpecialization specialization)
         {
             _partyIndex = partyIndex;
             _specialization = specialization;

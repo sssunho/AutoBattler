@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -221,7 +221,7 @@ namespace RaggedBanner.Combat.Tests
                 ? new TraitCollection(new[] { new Trait(TraitType.OpportunityAttack,
                     new TraitSource(TraitSourceKind.Class, 0)) }) : null;
             Assert.That(battle.TrySpawnUnit(team, coordinate,
-                new BattleTestUnit(MercenaryClass.Warrior, 20, 3, movement, 1, 0,
+                new BattleTestUnit(CharacterClass.Warrior, 20, 3, movement, 1, 0,
                     initiative: team == BattleTeam.Player ? 20 : 10),
                 HexDirection.East, out HexCharacter unit, traits), Is.True);
             return unit;

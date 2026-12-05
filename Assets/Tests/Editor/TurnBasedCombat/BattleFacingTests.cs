@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -262,7 +262,7 @@ namespace RaggedBanner.Combat.Tests
         static BattleSimulation CreateBattle(out HexCharacter player, out HexCharacter enemy)
         {
             BattleSimulation simulation = new BattleSimulation(5, 3, randomSeed: 7);
-            BattleTestUnit stats = new BattleTestUnit(MercenaryClass.Archer, 20, 3, 3, 3, 0);
+            BattleTestUnit stats = new BattleTestUnit(CharacterClass.Archer, 20, 3, 3, 3, 0);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, stats, HexDirection.West, out player), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(1, 1), stats,
                 HexDirection.NorthWest, out enemy), Is.True);

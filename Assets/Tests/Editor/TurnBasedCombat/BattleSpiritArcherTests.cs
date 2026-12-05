@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -31,7 +31,7 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void EachDefenseReducesOnlyItsOwnComponentAndPhysicalNegationDoesNotApply()
         {
-            BattleTestUnit targetStats = new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 8, 1, 0,
+            BattleTestUnit targetStats = new BattleTestUnit(CharacterClass.Warrior, 30, 3, 8, 1, 0,
                 physicalDefense: 100, waterDefense: 1, fireDefense: 3, electricityDefense: 0, poisonDefense: 1);
             BattleSimulation battle = CreateBattle(out HexCharacter archer, out HexCharacter target,
                 targetStats: targetStats, targetTraits: Traits(TraitType.DirectionalPhysicalNegation),
@@ -67,7 +67,7 @@ namespace RaggedBanner.Combat.Tests
         public void OverkillPreservesComponentsButOnlySubtractsRemainingHealthOnce()
         {
             BattleSimulation battle = CreateBattle(out HexCharacter archer, out HexCharacter target,
-                targetStats: new BattleTestUnit(MercenaryClass.Warrior, 1, 3, 8, 1, 0));
+                targetStats: new BattleTestUnit(CharacterClass.Warrior, 1, 3, 8, 1, 0));
             BattleTestUtility.StartTurn(battle, archer.Id);
             BattleAttackResult result = Attack(battle, archer, target);
             Assert.That(result.DamageByAttribute.Total, Is.EqualTo(4));
@@ -83,7 +83,7 @@ namespace RaggedBanner.Combat.Tests
         public void FullyResistedAttackOnlyRevealsTargetWhenCriticalDealsDamage(int criticalChance, int damage, bool hidden)
         {
             BattleSimulation battle = CreateBattle(out HexCharacter archer, out HexCharacter target, criticalChance,
-                new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 8, 1, 0,
+                new BattleTestUnit(CharacterClass.Warrior, 30, 3, 8, 1, 0,
                     waterDefense: 1, fireDefense: 1, electricityDefense: 1, poisonDefense: 1));
             BattleTestUtility.StartTurn(battle, archer.Id);
             Assert.That(battle.TryAttack(archer.Id, target.Id), Is.True);
@@ -118,14 +118,14 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(target.Coordinate, Is.EqualTo(new HexCoordinate(6, 4)));
         }
 
-        [TestCase(MercenaryClass.Warrior)]
-        [TestCase(MercenaryClass.Rogue)]
-        public void SpiritArcherSpecializationRejectsOtherClasses(MercenaryClass unitClass)
+        [TestCase(CharacterClass.Warrior)]
+        [TestCase(CharacterClass.Rogue)]
+        public void SpiritArcherSpecializationRejectsOtherClasses(CharacterClass unitClass)
         {
             BattleSimulation battle = new BattleSimulation(4, 4);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, default,
                 new BattleTestUnit(unitClass, 10, 3, 2, 1, 0), HexDirection.East, out _,
-                specialization: MercenarySpecialization.SpiritArcher), Is.False);
+                specialization: CharacterSpecialization.SpiritArcher), Is.False);
         }
 
         [Test]
@@ -133,10 +133,10 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = new BattleSimulation(8, 8, new BattleRules(startingActionPoints: 8), 17);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(4, 4),
-                new BattleTestUnit(MercenaryClass.Rogue, 30, 7, 4, 1, 100, initiative: 30),
+                new BattleTestUnit(CharacterClass.Rogue, 30, 7, 4, 1, 100, initiative: 30),
                 HexDirection.East, out HexCharacter rogue, Traits(TraitType.FourElementBasicAttack)), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(5, 4),
-                new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 2, 1, 0, physicalDefense: 2),
+                new BattleTestUnit(CharacterClass.Warrior, 30, 3, 2, 1, 0, physicalDefense: 2),
                 HexDirection.East, out HexCharacter target), Is.True);
             BattleTestUtility.StartTurn(battle, rogue.Id);
             typeof(HexCharacter).GetMethod("EnterInvisibility", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -184,11 +184,11 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = new BattleSimulation(12, 12, new BattleRules(startingActionPoints: 8), 17);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Player, new HexCoordinate(4, 4),
-                new BattleTestUnit(MercenaryClass.Archer, 30, 99, 8, 3, criticalChance, initiative: 30),
+                new BattleTestUnit(CharacterClass.Archer, 30, 99, 8, 3, criticalChance, initiative: 30),
                 HexDirection.East, out archer, Traits(TraitType.FourElementBasicAttack),
-                specialization: MercenarySpecialization.SpiritArcher), Is.True);
+                specialization: CharacterSpecialization.SpiritArcher), Is.True);
             Assert.That(battle.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(6, 4),
-                targetStats ?? new BattleTestUnit(MercenaryClass.Warrior, 30, 3, 8, 1, 0, initiative: 20),
+                targetStats ?? new BattleTestUnit(CharacterClass.Warrior, 30, 3, 8, 1, 0, initiative: 20),
                 HexDirection.West, out target, targetTraits, targetSettings), Is.True);
             return battle;
         }

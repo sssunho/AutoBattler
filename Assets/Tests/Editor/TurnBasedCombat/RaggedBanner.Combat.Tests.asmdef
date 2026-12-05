@@ -4,8 +4,8 @@
   "references": [
     "RaggedBanner.AnimationData",
     "RaggedBanner.AnimationPlayback",
-    "RaggedBanner.Mercenaries",
-    "RaggedBanner.MercenaryData",
+    "RaggedBanner.Characters",
+    "RaggedBanner.CharacterData",
     "RaggedBanner.BattleMapData",
     "RaggedBanner.Combat",
     "RaggedBanner.HexGrid",

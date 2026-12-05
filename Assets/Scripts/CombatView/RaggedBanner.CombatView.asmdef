@@ -4,14 +4,15 @@
   "references": [
     "RaggedBanner.AnimationData",
     "RaggedBanner.AnimationPlayback",
-    "RaggedBanner.Mercenaries",
-    "RaggedBanner.MercenaryData",
+    "RaggedBanner.Characters",
+    "RaggedBanner.CharacterData",
     "RaggedBanner.BattleMapData",
     "RaggedBanner.Combat",
     "RaggedBanner.HexGrid",
     "RaggedBanner.HexGridView",
     "UnityEngine.UI",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "RaggedBanner.Serialization"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

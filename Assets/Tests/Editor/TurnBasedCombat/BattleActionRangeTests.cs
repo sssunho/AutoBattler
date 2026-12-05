@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -247,9 +247,9 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation simulation = new BattleSimulation(4, 3, randomSeed: 37);
             Spawn(simulation, BattleTeam.Player, 0, 1,
-                new BattleTestUnit(MercenaryClass.Archer, 1000, 3, 3, 2, 37));
+                new BattleTestUnit(CharacterClass.Archer, 1000, 3, 3, 2, 37));
             Spawn(simulation, BattleTeam.Enemy, 1, 1,
-                new BattleTestUnit(MercenaryClass.Warrior, 1000, 3, 3, 2, 0), new TraitCollection(new[]
+                new BattleTestUnit(CharacterClass.Warrior, 1000, 3, 3, 2, 0), new TraitCollection(new[]
                 {
                     new Trait(TraitType.DirectionalPhysicalNegation,
                         new TraitSource(TraitSourceKind.Specialization, 1))

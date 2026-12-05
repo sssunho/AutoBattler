@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -329,10 +329,10 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(rogue.ActionPoints, Is.EqualTo(6));
         }
 
-        [TestCase(MercenaryClass.Warrior)]
-        [TestCase(MercenaryClass.Rogue)]
-        [TestCase(MercenaryClass.Archer)]
-        public void AiAndDirectCommandsIgnoreTheHiddenOnlyOpponent(MercenaryClass enemyClass)
+        [TestCase(CharacterClass.Warrior)]
+        [TestCase(CharacterClass.Rogue)]
+        [TestCase(CharacterClass.Archer)]
+        public void AiAndDirectCommandsIgnoreTheHiddenOnlyOpponent(CharacterClass enemyClass)
         {
             BattleSimulation battle = new BattleSimulation(12, 12, new BattleRules(startingActionPoints: 8), 1);
             HexCharacter hidden = Spawn(battle, BattleTeam.Player, 4, 5);
@@ -354,7 +354,7 @@ namespace RaggedBanner.Combat.Tests
         public void OverwatchPreparationRevealsBeforeEndingTheTurn()
         {
             BattleSimulation battle = new BattleSimulation(12, 12, new BattleRules(startingActionPoints: 8), 1);
-            HexCharacter archer = Spawn(battle, BattleTeam.Player, 4, 5, unitClass: MercenaryClass.Archer);
+            HexCharacter archer = Spawn(battle, BattleTeam.Player, 4, 5, unitClass: CharacterClass.Archer);
             HexCharacter enemy = Spawn(battle, BattleTeam.Enemy, 5, 5);
             BattleTestUtility.StartTurn(battle, archer.Id);
             Assert.That(battle.TryEnterStealth(archer.Id), Is.True);
@@ -369,7 +369,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = new BattleSimulation(12, 12, new BattleRules(startingActionPoints: 8), 1);
             HexCharacter archer = Spawn(battle, BattleTeam.Player, 4, 5,
-                unitClass: MercenaryClass.Archer, range: 3);
+                unitClass: CharacterClass.Archer, range: 3);
             HexCharacter enemy = Spawn(battle, BattleTeam.Enemy, 5, 5);
             BattleTestUtility.StartTurn(battle, archer.Id);
             Assert.That(battle.TryPrepareOverwatch(archer.Id, HexDirection.East), Is.True);
@@ -387,7 +387,7 @@ namespace RaggedBanner.Combat.Tests
         {
             BattleSimulation battle = new BattleSimulation(12, 12, new BattleRules(startingActionPoints: 8), 1);
             HexCharacter archer = Spawn(battle, BattleTeam.Player, 4, 5,
-                unitClass: MercenaryClass.Archer, range: 3);
+                unitClass: CharacterClass.Archer, range: 3);
             HexCharacter enemy = Spawn(battle, BattleTeam.Enemy, 5, 5);
             BattleTestUtility.StartTurn(battle, archer.Id);
             Assert.That(battle.TryPrepareOverwatch(archer.Id, HexDirection.East), Is.True);
@@ -411,7 +411,7 @@ namespace RaggedBanner.Combat.Tests
         }
 
         static HexCharacter Spawn(BattleSimulation battle, BattleTeam team, int q, int r,
-            MercenaryClass unitClass = MercenaryClass.Rogue, int movement = 8, int range = 1,
+            CharacterClass unitClass = CharacterClass.Rogue, int movement = 8, int range = 1,
             HexDirection facing = HexDirection.East, TraitCollection traits = null, int defense = 0)
         {
             BattleTestUnit stats = new BattleTestUnit(unitClass, 30, 3, movement, range, 0,

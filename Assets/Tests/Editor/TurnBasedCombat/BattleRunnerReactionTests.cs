@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 
 namespace RaggedBanner.Combat.Tests
@@ -241,7 +241,7 @@ namespace RaggedBanner.Combat.Tests
 
         static BattleTestUnit CreateStats(int initiative)
         {
-            return new BattleTestUnit(MercenaryClass.Warrior, 20, 2, 3, 1, 0, initiative: initiative);
+            return new BattleTestUnit(CharacterClass.Warrior, 20, 2, 3, 1, 0, initiative: initiative);
         }
 
         HexCharacterView CreateView(HexCharacter character)

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -113,10 +113,10 @@ namespace RaggedBanner.Combat.Tests
         public void LethalPullEntryStopsTheRemainingPathWithoutRefund(SkillType skill)
         {
             BattleSimulation battle = NewBattle();
-            SkillSet skills = BattleTestSkills.ForClass(MercenaryClass.Warrior, MercenarySpecialization.Pioneer);
+            SkillSet skills = BattleTestSkills.ForClass(CharacterClass.Warrior, CharacterSpecialization.Pioneer);
             HexCharacter actor = Spawn(battle, BattleTeam.Player, new HexCoordinate(0, 1),
                 health: skill == SkillType.PullSelf ? 1 : 10, initiative: 20, skills: skills,
-                specialization: MercenarySpecialization.Pioneer);
+                specialization: CharacterSpecialization.Pioneer);
             HexCharacter target = Spawn(battle, BattleTeam.Enemy, new HexCoordinate(3, 1),
                 health: skill == SkillType.PullTarget ? 1 : 10);
             Assert.That(battle.TryStartBattle(), Is.True);
@@ -140,9 +140,9 @@ namespace RaggedBanner.Combat.Tests
         public void LeapOnlyReceivesLandingDamageAndCannotAttackAfterLethalLanding(bool lethal)
         {
             BattleSimulation battle = NewBattle();
-            SkillSet skills = BattleTestSkills.ForClass(MercenaryClass.Rogue, MercenarySpecialization.Assassin);
+            SkillSet skills = BattleTestSkills.ForClass(CharacterClass.Rogue, CharacterSpecialization.Assassin);
             HexCharacter actor = Spawn(battle, BattleTeam.Player, new HexCoordinate(0, 1), health: lethal ? 1 : 10,
-                initiative: 20, unitClass: MercenaryClass.Rogue, skills: skills, specialization: MercenarySpecialization.Assassin);
+                initiative: 20, unitClass: CharacterClass.Rogue, skills: skills, specialization: CharacterSpecialization.Assassin);
             HexCharacter target = Spawn(battle, BattleTeam.Enemy, new HexCoordinate(3, 1));
             Assert.That(battle.TryStartBattle(), Is.True);
             Assert.That(battle.TryApplyGroundEffect(new HexCoordinate(1, 1), BattleGroundEffect.Burning, out _), Is.True);
@@ -272,8 +272,8 @@ namespace RaggedBanner.Combat.Tests
         }
 
         static HexCharacter Spawn(BattleSimulation battle, BattleTeam team, HexCoordinate coordinate,
-            int health = 10, int poisonDefense = 0, int initiative = 0, MercenaryClass unitClass = MercenaryClass.Warrior,
-            SkillSet skills = null, MercenarySpecialization specialization = MercenarySpecialization.None, TraitCollection traits = null, int criticalChance = 0)
+            int health = 10, int poisonDefense = 0, int initiative = 0, CharacterClass unitClass = CharacterClass.Warrior,
+            SkillSet skills = null, CharacterSpecialization specialization = CharacterSpecialization.None, TraitCollection traits = null, int criticalChance = 0)
         {
             Assert.That(battle.TrySpawnUnit(team, coordinate,
                 new BattleUnitStats(unitClass, health, 4, criticalChance, poisonDefense: poisonDefense, initiative: initiative),

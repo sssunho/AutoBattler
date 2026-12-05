@@ -7,7 +7,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using UnityEngine;
 using UnityEngine.TestTools;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -484,11 +484,11 @@ namespace RaggedBanner.Combat.Tests
         public void EnemyRogueReachesSelectedRearBeforeAttacking(bool disableDuringMovement)
         {
             HexCharacterView enemyView = CreateEnemyTurn(
-                new BattleTestUnit(MercenaryClass.Rogue, 10, 3, 4, 1, 0),
+                new BattleTestUnit(CharacterClass.Rogue, 10, 3, 4, 1, 0),
                 new HexCoordinate(3, 2), new TraitCollection(new[]
                 {
                     new Trait(TraitType.RearGuaranteedCritical,
-                        new TraitSource(TraitSourceKind.Class, (int)MercenaryClass.Rogue))
+                        new TraitSource(TraitSourceKind.Class, (int)CharacterClass.Rogue))
                 }));
             AddAnimator(enemyView);
             int resultCount = 0;
@@ -557,7 +557,7 @@ namespace RaggedBanner.Combat.Tests
         public void EnemyApproachPresentationFailureEndsTurnWithoutRetryingRemainingMovement()
         {
             HexCharacterView enemyView = CreateEnemyTurn(
-                new BattleTestUnit(MercenaryClass.Rogue, 10, 3, 2, 1, 0),
+                new BattleTestUnit(CharacterClass.Rogue, 10, 3, 2, 1, 0),
                 new HexCoordinate(6, 2));
             AddAnimator(enemyView);
 
@@ -589,7 +589,7 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void RejectedEnemyApproachCommandEndsTurnWithoutSpendingResources()
         {
-            CreateEnemyTurn(new BattleTestUnit(MercenaryClass.Rogue, 10, 3, 2, 1, 0),
+            CreateEnemyTurn(new BattleTestUnit(CharacterClass.Rogue, 10, 3, 2, 1, 0),
                 new HexCoordinate(6, 2));
 
             TickRunner();
@@ -818,13 +818,13 @@ namespace RaggedBanner.Combat.Tests
             HexCharacterView view = CreateRegistrationView(out Transform model);
             model.rotation = Quaternion.LookRotation(FacingDirection(HexDirection.East), _mapView.transform.up);
             Assert.That(registration.Team, Is.EqualTo(BattleTeam.Enemy));
-            Assert.That(registration.UnitClass, Is.EqualTo(MercenaryClass.Warrior));
+            Assert.That(registration.UnitClass, Is.EqualTo(CharacterClass.Warrior));
 
             Assert.That(runner.TryRegisterCharacter(view, registration.Team, registration.UnitClass, out int unitId), Is.True);
 
             Assert.That(runner.TryGetCharacter(unitId, out HexCharacter character), Is.True);
             Assert.That(character.Team, Is.EqualTo(BattleTeam.Enemy));
-            Assert.That(character.Stats.UnitClass, Is.EqualTo(MercenaryClass.Warrior));
+            Assert.That(character.Stats.UnitClass, Is.EqualTo(CharacterClass.Warrior));
             Assert.That(character.MaxHealth, Is.EqualTo(10));
             Assert.That(character.Stats.PhysicalDefense, Is.EqualTo(1));
         }
@@ -842,7 +842,7 @@ namespace RaggedBanner.Combat.Tests
             LogAssert.Expect(LogType.Error,
                 "HexCharacterView requires a model, Animator, animation profile, and a positive finite move speed.");
 
-            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, MercenaryClass.Rogue, out int unitId), Is.False);
+            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, CharacterClass.Rogue, out int unitId), Is.False);
 
             Assert.That(unitId, Is.Zero);
             Assert.That(simulation.State, Is.EqualTo(BattleState.Preparing));
@@ -854,22 +854,22 @@ namespace RaggedBanner.Combat.Tests
             Assert.That((Dictionary<int, HexCharacterView>)GetField(runner, "_views"), Is.Empty);
             SetField(view, "_moveSpeed", 3f);
 
-            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, MercenaryClass.Rogue, out unitId), Is.True);
+            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, CharacterClass.Rogue, out unitId), Is.True);
 
             Assert.That(simulation.Board.Units.Count, Is.EqualTo(1));
             Assert.That(simulation.Board.TryGetUnit(coordinate, out HexCharacter character), Is.True);
             Assert.That(character.Id, Is.EqualTo(unitId));
             Assert.That(character.Facing, Is.EqualTo(HexDirection.West));
-            Assert.That(character.Stats.UnitClass, Is.EqualTo(MercenaryClass.Rogue));
+            Assert.That(character.Stats.UnitClass, Is.EqualTo(CharacterClass.Rogue));
             Assert.That(view.IsInitialized, Is.True);
             Assert.That(runner.TryGetUnitId(view, out int registeredId), Is.True);
             Assert.That(registeredId, Is.EqualTo(unitId));
         }
 
-        [TestCase(MercenaryClass.Warrior, 10)]
-        [TestCase(MercenaryClass.Rogue, 8)]
-        [TestCase(MercenaryClass.Archer, 8)]
-        public void RegistrationUsesSelectedClassAndSnapsPositionAndFacing(MercenaryClass unitClass, int maxHealth)
+        [TestCase(CharacterClass.Warrior, 10)]
+        [TestCase(CharacterClass.Rogue, 8)]
+        [TestCase(CharacterClass.Archer, 8)]
+        public void RegistrationUsesSelectedClassAndSnapsPositionAndFacing(CharacterClass unitClass, int maxHealth)
         {
             BattleRunner runner = CreatePreparingRunner();
             HexCoordinate coordinate = new HexCoordinate(2, 2);
@@ -882,10 +882,10 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(runner.TryGetCharacter(unitId, out HexCharacter character), Is.True);
             Assert.That(character.Stats.UnitClass, Is.EqualTo(unitClass));
             Assert.That(character.Traits.Has(TraitType.RearGuaranteedCritical),
-                Is.EqualTo(unitClass == MercenaryClass.Rogue));
+                Is.EqualTo(unitClass == CharacterClass.Rogue));
             Assert.That(character.Traits.Has(TraitType.DirectionalPhysicalNegation), Is.False);
             Assert.That(character.Traits.Has(TraitType.OpportunityAttack),
-                Is.EqualTo(unitClass == MercenaryClass.Warrior));
+                Is.EqualTo(unitClass == CharacterClass.Warrior));
             Assert.That(character.Health, Is.EqualTo(maxHealth));
             Assert.That(character.MaxHealth, Is.EqualTo(maxHealth));
             Assert.That(character.Facing, Is.EqualTo(HexDirection.West));
@@ -911,7 +911,7 @@ namespace RaggedBanner.Combat.Tests
             model.rotation = Quaternion.LookRotation(middle, _mapView.transform.up);
             Quaternion localRotation = model.localRotation;
 
-            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, MercenaryClass.Archer, out int unitId), Is.True);
+            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, CharacterClass.Archer, out int unitId), Is.True);
 
             Assert.That(runner.TryGetCharacter(unitId, out HexCharacter character), Is.True);
             Assert.That(character.Facing, Is.EqualTo(clockwise));
@@ -933,7 +933,7 @@ namespace RaggedBanner.Combat.Tests
                 FacingDirection(HexDirection.NorthEast), blend).normalized;
             model.rotation = Quaternion.LookRotation(direction, _mapView.transform.up);
 
-            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, MercenaryClass.Warrior, out int unitId), Is.True);
+            Assert.That(runner.TryRegisterCharacter(view, BattleTeam.Player, CharacterClass.Warrior, out int unitId), Is.True);
 
             Assert.That(runner.TryGetCharacter(unitId, out HexCharacter character), Is.True);
             Assert.That(character.Facing, Is.EqualTo(expected));
@@ -1110,7 +1110,7 @@ namespace RaggedBanner.Combat.Tests
             SetField(runner, "_simulation", new BattleSimulation(_mapView.Width, _mapView.Height, randomSeed: 0));
             SetField(runner, "_mapView", _mapView);
             SetField(runner, "_hexSize", _mapView.HexSize);
-            SetField(runner, "_classData", BattleSkillTestAssets.CreateCatalog(asset => _objects.Add(asset)));
+            SetField(runner, "_characterDatabase", BattleSkillTestAssets.CreateCatalog(asset => _objects.Add(asset)));
             return runner;
         }
 

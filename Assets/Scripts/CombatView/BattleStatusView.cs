@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.UI;
 

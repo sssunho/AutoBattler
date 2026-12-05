@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
@@ -380,7 +380,7 @@ namespace RaggedBanner.Combat.Tests
             if (startInvisible)
             {
                 traits.Add(new Trait(TraitType.BattleStartInvisibility,
-                    new TraitSource(TraitSourceKind.Specialization, (int)MercenarySpecialization.Assassin)));
+                    new TraitSource(TraitSourceKind.Specialization, (int)CharacterSpecialization.Assassin)));
             }
 
             if (opportunity)
@@ -389,10 +389,10 @@ namespace RaggedBanner.Combat.Tests
             }
 
             Assert.That(battle.TrySpawnUnit(team, coordinate,
-                new BattleTestUnit(assassin ? MercenaryClass.Rogue : MercenaryClass.Warrior,
+                new BattleTestUnit(assassin ? CharacterClass.Rogue : CharacterClass.Warrior,
                     20, 3, 3, 1, 0, initiative: assassin ? 30 : team == BattleTeam.Player ? 20 : 10),
                 HexDirection.East, out HexCharacter unit, new TraitCollection(traits.ToArray()),
-                specialization: assassin ? MercenarySpecialization.Assassin : MercenarySpecialization.None), Is.True);
+                specialization: assassin ? CharacterSpecialization.Assassin : CharacterSpecialization.None), Is.True);
             return unit;
         }
 

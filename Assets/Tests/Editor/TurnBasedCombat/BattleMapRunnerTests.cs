@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RaggedBanner.Combat.Unity;
 using RaggedBanner.HexGrid;
 using RaggedBanner.HexGrid.Unity;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -134,7 +134,7 @@ namespace RaggedBanner.Combat.Tests
             Assert.That(runner.State, Is.EqualTo(BattleState.Running));
             Assert.That(runner.TryGetCharacter(1, out HexCharacter player), Is.True);
             Assert.That(player.Coordinate, Is.EqualTo(new HexCoordinate(1, 1)));
-            Assert.That(player.Stats.UnitClass, Is.EqualTo(MercenaryClass.Rogue));
+            Assert.That(player.Stats.UnitClass, Is.EqualTo(CharacterClass.Rogue));
             Assert.That(runner.TryGetUnitId(_prefab, out int playerId), Is.True);
             Assert.That(playerId, Is.EqualTo(1));
 
@@ -448,7 +448,7 @@ namespace RaggedBanner.Combat.Tests
         BattleSpawnInput CreateInput(BattleTeam team, HexCoordinate coordinate)
         {
             return BattleTestUnitExtensions.CreateSpawnInput(_prefab, team,
-                new BattleTestUnit(MercenaryClass.Rogue, 27, 6, 5, 2, 41), coordinate, HexDirection.SouthWest);
+                new BattleTestUnit(CharacterClass.Rogue, 27, 6, 5, 2, 41), coordinate, HexDirection.SouthWest);
         }
 
         BattleRunner CreateRunner(BattleInitializationMode mode = BattleInitializationMode.External)
@@ -481,7 +481,7 @@ namespace RaggedBanner.Combat.Tests
             BattleUnitRegistration registration = new BattleUnitRegistration();
             SetField(registration, "_view", view);
             SetField(registration, "_team", team);
-            SetField(registration, "_unitClass", MercenaryClass.Rogue);
+            SetField(registration, "_unitClass", CharacterClass.Rogue);
             return registration;
         }
 

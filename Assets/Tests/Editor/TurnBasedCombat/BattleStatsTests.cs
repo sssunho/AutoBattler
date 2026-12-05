@@ -1,16 +1,16 @@
 using System;
 using NUnit.Framework;
 using RaggedBanner.HexGrid;
-using RaggedBanner.Mercenaries;
+using RaggedBanner.Characters;
 
 namespace RaggedBanner.Combat.Tests
 {
     public sealed class BattleStatsTests
     {
-        [TestCase(MercenaryClass.Warrior, 10, 2, 1, 5, 1)]
-        [TestCase(MercenaryClass.Rogue, 8, 4, 1, 15, 0)]
-        [TestCase(MercenaryClass.Archer, 8, 2, 3, 10, 0)]
-        public void ClassDefaultsMatchInitialTestValues(MercenaryClass unitClass, int health,
+        [TestCase(CharacterClass.Warrior, 10, 2, 1, 5, 1)]
+        [TestCase(CharacterClass.Rogue, 8, 4, 1, 15, 0)]
+        [TestCase(CharacterClass.Archer, 8, 2, 3, 10, 0)]
+        public void ClassDefaultsMatchInitialTestValues(CharacterClass unitClass, int health,
             int movement, int range, int criticalChance, int physicalDefense)
         {
             BattleUnitStats stats = BattleUnitStats.ForClass(unitClass);
@@ -33,7 +33,7 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void CustomStatsKeepIndependentAttributes()
         {
-            BattleUnitStats stats = new BattleUnitStats(MercenaryClass.Archer, 19, 0, 100,
+            BattleUnitStats stats = new BattleUnitStats(CharacterClass.Archer, 19, 0, 100,
                 physicalDefense: 1, waterDefense: 2, fireDefense: 3, electricityDefense: 4, poisonDefense: 5);
 
             Assert.That(stats.MaxHealth, Is.EqualTo(19));
@@ -58,7 +58,7 @@ namespace RaggedBanner.Combat.Tests
         [TestCase("poisonDefense", -1)]
         public void InvalidStatValuesAreRejected(string parameter, int value)
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new BattleUnitStats(MercenaryClass.Archer,
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BattleUnitStats(CharacterClass.Archer,
                 parameter == "maxHealth" ? value : 10,
                 parameter == "movementPerTurn" ? value : 2,
                 parameter == "criticalChance" ? value : 0,
@@ -72,9 +72,9 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void InvalidClassAndDefenseAttributeAreRejected()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => BattleUnitStats.ForClass((MercenaryClass)999));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new BattleUnitStats((MercenaryClass)999, 10, 2, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => BattleUnitStats.ForClass(MercenaryClass.Warrior)
+            Assert.Throws<ArgumentOutOfRangeException>(() => BattleUnitStats.ForClass((CharacterClass)999));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BattleUnitStats((CharacterClass)999, 10, 2, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BattleUnitStats.ForClass(CharacterClass.Warrior)
                 .GetDefense((AttackAttribute)999));
         }
 
@@ -82,8 +82,8 @@ namespace RaggedBanner.Combat.Tests
         public void InvalidSpawnStatsAndFacingDoNotReserveCellOrConsumeId()
         {
             BattleSimulation simulation = new BattleSimulation(2, 1, randomSeed: 7);
-            BattleUnitStats stats = BattleUnitStats.ForClass(MercenaryClass.Rogue);
-            SkillSet skills = BattleTestSkills.ForClass(MercenaryClass.Rogue);
+            BattleUnitStats stats = BattleUnitStats.ForClass(CharacterClass.Rogue);
+            SkillSet skills = BattleTestSkills.ForClass(CharacterClass.Rogue);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, null, HexDirection.East,
                 out HexCharacter missingStats, skills: skills), Is.False);
             Assert.That(missingStats, Is.Null);
@@ -100,25 +100,25 @@ namespace RaggedBanner.Combat.Tests
         [Test]
         public void ZeroAndMaximumStatBoundariesAreAccepted()
         {
-            Assert.DoesNotThrow(() => new BattleUnitStats(MercenaryClass.Archer, int.MaxValue,
+            Assert.DoesNotThrow(() => new BattleUnitStats(CharacterClass.Archer, int.MaxValue,
                 0, 0,
                 int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue));
-            Assert.DoesNotThrow(() => new BattleUnitStats(MercenaryClass.Rogue, 1, int.MaxValue, 100));
+            Assert.DoesNotThrow(() => new BattleUnitStats(CharacterClass.Rogue, 1, int.MaxValue, 100));
         }
 
-        [TestCase(MercenaryClass.Warrior, 10, 2)]
-        [TestCase(MercenaryClass.Rogue, 8, 4)]
-        [TestCase(MercenaryClass.Archer, 8, 2)]
+        [TestCase(CharacterClass.Warrior, 10, 2)]
+        [TestCase(CharacterClass.Rogue, 8, 4)]
+        [TestCase(CharacterClass.Archer, 8, 2)]
         public void RegistrationUsesClassHealthAndEveryOwnTurnResetsClassMovement(
-            MercenaryClass unitClass, int health, int movement)
+            CharacterClass unitClass, int health, int movement)
         {
             BattleSimulation simulation = new BattleSimulation(6, 2, randomSeed: 7);
             BattleUnitStats stats = BattleUnitStats.ForClass(unitClass);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Player, default, stats, HexDirection.NorthWest,
                 out HexCharacter player, skills: BattleTestSkills.ForClass(unitClass)), Is.True);
             Assert.That(simulation.TrySpawnUnit(BattleTeam.Enemy, new HexCoordinate(5, 1),
-                BattleUnitStats.ForClass(MercenaryClass.Warrior), HexDirection.West, out _,
-                skills: BattleTestSkills.ForClass(MercenaryClass.Warrior)), Is.True);
+                BattleUnitStats.ForClass(CharacterClass.Warrior), HexDirection.West, out _,
+                skills: BattleTestSkills.ForClass(CharacterClass.Warrior)), Is.True);
 
             Assert.That(player.Stats, Is.SameAs(stats));
             Assert.That(player.Health, Is.EqualTo(health));
